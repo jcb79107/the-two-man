@@ -1,8 +1,9 @@
 "use client";
+import { useQuery } from "./search-params";
 import Link from "next/link";
 import { useRef } from "react";
 import { offseason } from "./site-mode";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { usePreview } from "./store";
 import { money, dateLabel } from "./data";
 import {
@@ -194,7 +195,7 @@ function Champion({ season: s }: { season: SeasonRecord }) {
 export function SeasonArchive({ year }: { year: number }) {
   const { matches } = usePreview();
   const s = seasons(matches).find((s) => s.year === year);
-  const params = useSearchParams();
+  const params = useQuery();
   const router = useRouter();
   const view = ["standings", "results", "playoffs"].includes(
     params.get("view") ?? "",
@@ -416,7 +417,7 @@ export function SeasonArchive({ year }: { year: number }) {
   );
 }
 function ArchiveResults({ season: s }: { season: SeasonRecord }) {
-  const params = useSearchParams();
+  const params = useQuery();
   const searchInput = useRef<HTMLInputElement>(null);
   const scopeInput = useRef<HTMLSelectElement>(null);
   const q = params.get("q") ?? "";
@@ -527,7 +528,7 @@ export function GameList({
   games: HistoricalGame[];
   compact?: boolean;
 }) {
-  const params = useSearchParams();
+  const params = useQuery();
   const resultQuery = new URLSearchParams(params.toString());
   resultQuery.set("from", from);
   if (team) resultQuery.set("team", team);
@@ -576,7 +577,7 @@ export function RecordBook() {
   const { matches } = usePreview();
   const searchInput = useRef<HTMLInputElement>(null);
   const scopeInput = useRef<HTMLSelectElement>(null);
-  const params = useSearchParams();
+  const params = useQuery();
   const kind = params.get("kind") === "players" ? "players" : "teams";
   const phase =
     params.get("phase") === "regular"
@@ -829,7 +830,7 @@ export function CareerProfile({
 }) {
   const { matches } = usePreview();
   const records = seasons(matches);
-  const params = useSearchParams();
+  const params = useQuery();
   const backQuery = new URLSearchParams(
     params.get("from") === "records" ? params.toString() : "",
   );
@@ -1086,7 +1087,7 @@ export function CareerProfile({
 }
 export function ArchivedMatch({ year, id }: { year: number; id: string }) {
   const { matches } = usePreview();
-  const params = useSearchParams();
+  const params = useQuery();
   const s = seasons(matches).find((s) => s.year === year);
   const g = s?.games.find((g) => g.id === id);
   if (!s || !g)

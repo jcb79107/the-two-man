@@ -1,7 +1,8 @@
 "use client";
+import { useQuery } from "./search-params";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { bracketMatches, teamPath, type BracketMatch } from "./bracket-model";
 import type { HistoricalGame } from "./history-data";
 import { Icon } from "./ui";
@@ -25,7 +26,7 @@ export function ConnectedBracket({
   label?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const params = useSearchParams();
+  const params = useQuery();
   const selected = params.get("round") ?? "all";
   const round = Object.hasOwn(roundLabels, selected)
     ? (selected as keyof typeof roundLabels)

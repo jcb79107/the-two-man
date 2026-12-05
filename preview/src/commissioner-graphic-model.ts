@@ -1,4 +1,4 @@
-import { type Match, nameOf, teams, pars } from "./data";
+import { type Match, nameOf, parseDate, teams, pars } from "./data";
 import { qualified, result, standings } from "./domain";
 import { bracketMatches } from "./bracket-model";
 import { publication } from "./publication";
@@ -139,9 +139,7 @@ export function graphicSvg(
         day: "numeric",
         year: "numeric",
         timeZone: "America/Chicago",
-      }).format(
-        new Date(m.date.length === 10 ? `${m.date}T12:00:00Z` : m.date),
-      ),
+      }).format(parseDate(m.date)),
       64,
       1172,
       26,

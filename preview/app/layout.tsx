@@ -1,3 +1,4 @@
+import { season2 } from "../src/season2";
 import { offseason } from "../src/site-mode";
 import type { Metadata } from "next";
 import { PreviewProvider } from "../src/store";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s • The Two-Man",
   },
   description: offseason
-    ? "The Two-Man golf tournament. Explore the 2026 results, champions and playoff bracket. Season 2 details coming this winter."
+    ? `The Two-Man golf tournament. Explore the 2026 results, champions and playoff bracket. Season 2 runs ${season2.window}.`
     : "Season 2 preview with an official, read-only Season 1 archive.",
   metadataBase: new URL("https://www.thetwoman.site"),
   openGraph: {

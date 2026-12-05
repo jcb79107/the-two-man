@@ -1,14 +1,15 @@
 "use client";
+import { useQuery } from "./search-params";
 import type { GraphicResult } from "./graphic-state";
 import NextImage from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { archive2026, entryName, compareHistoricalGames } from "./history-data";
 import { PageHeading } from "./ui";
 import { dateLabel } from "./data";
 
 export function ArchiveGraphics() {
-  const params = useSearchParams();
+  const params = useQuery();
   const router = useRouter();
   const id = params.get("result") ?? "final";
   const game = archive2026.games.find((g) => g.id === id);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { matches, nameOf, teams } from "./data";
 import { archive2026, entries, entryName, players } from "./history-data";
+import { season2 } from "./season2";
 import { offseason } from "./site-mode";
 
 export function routeMetadata(path: string[]): Metadata {
@@ -10,7 +11,7 @@ export function routeMetadata(path: string[]): Metadata {
     "/": [
       "Clubhouse",
       offseason
-        ? "The Two-Man golf tournament: revisit the 2026 champions, results and playoff bracket. Season 2 details coming this winter."
+        ? `The Two-Man golf tournament: revisit the 2026 champions, results and playoff bracket. Season 2 runs ${season2.window}.`
         : "Explore the Two-Man Season 2 sample clubhouse, recent results and remaining matches.",
     ],
     "/rules": [

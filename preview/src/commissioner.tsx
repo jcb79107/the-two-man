@@ -1,6 +1,7 @@
 "use client";
+import { useQuery } from "./search-params";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useReducer, useState } from "react";
 import { initialReviewState, reviewTransition } from "./review-state";
 import { usePreview } from "./store";
@@ -13,7 +14,7 @@ import { CommissionerGraphics } from "./commissioner-graphics";
 
 export function Commissioner() {
   const store = usePreview();
-  const params = useSearchParams();
+  const params = useQuery();
   const id = params.get("match");
   const match = store.matches.find((m) => m.id === id);
   const graphics = !id && params.get("tab") !== "results";
