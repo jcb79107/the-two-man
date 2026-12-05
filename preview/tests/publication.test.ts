@@ -127,3 +127,18 @@ describe("Codex Season 2 publication", () => {
 it("preserves the played date without inventing a tee time", () => {
   expect(dateLabel("2027-06-23", true)).toBe("Jun 23");
 });
+
+it("reads archive times without a zone as UTC wherever the site is opened", () => {
+  const original = process.env.TZ;
+  try {
+    for (const zone of ["America/Chicago", "Europe/London", "UTC"]) {
+      process.env.TZ = zone;
+      // 04:24 UTC on June 14 is 11:24 PM on June 13 in Chicago.
+      expect(dateLabel("2026-06-14T04:24:11.62")).toBe("Jun 13");
+      expect(dateLabel("2026-06-14T19:49:21.928")).toBe("Jun 14");
+      expect(dateLabel("2027-06-29T09:00:00-05:00")).toBe("Jun 29");
+    }
+  } finally {
+    process.env.TZ = original;
+  }
+});

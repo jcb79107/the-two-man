@@ -1,7 +1,7 @@
 import { offseason } from "./site-mode";
 import { publication } from "./publication";
 import source from "./season1-public.json";
-import { teams, season, type Match } from "./data";
+import { parseDate, teams, season, type Match } from "./data";
 import { podWinner, result } from "./domain";
 
 // Stable identity is separate from a season entry. Names are never aggregation keys.
@@ -432,7 +432,7 @@ export function compareHistoricalGames(a: HistoricalGame, b: HistoricalGame) {
   return (
     b.year - a.year ||
     stage(b) - stage(a) ||
-    (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0) ||
+    (parseDate(b.date).getTime() || 0) - (parseDate(a.date).getTime() || 0) ||
     a.id.localeCompare(b.id)
   );
 }

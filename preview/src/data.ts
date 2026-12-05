@@ -141,6 +141,16 @@ export const money = (n: number | null) =>
         currency: "USD",
         maximumFractionDigits: 0,
       }).format(n);
+// Season 1 archive times were saved in UTC without a zone; read them as UTC so
+// every visitor sees the same Chicago date. A bare date is noon UTC that day.
+export const parseDate = (date: string) =>
+  new Date(
+    date.length === 10
+      ? `${date}T12:00:00Z`
+      : /(Z|[+-]\d{2}:\d{2})$/.test(date)
+        ? date
+        : `${date}Z`,
+  );
 export const dateLabel = (date: string, withTime = false) =>
   date
     ? new Intl.DateTimeFormat("en-US", {
@@ -150,5 +160,5 @@ export const dateLabel = (date: string, withTime = false) =>
         ...(withTime && date.includes("T")
           ? { hour: "numeric", minute: "2-digit" }
           : {}),
-      }).format(new Date(date.length === 10 ? `${date}T12:00:00Z` : date))
+      }).format(parseDate(date))
     : "Date not recorded";
