@@ -38,7 +38,9 @@ test("offseason journeys use only the official archive", async ({ page }) => {
     page.getByRole("heading", { name: "The Two-Man", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Details coming this winter.", { exact: false }),
+    page.getByText("Season 2 runs April through October 31, 2027.", {
+      exact: false,
+    }),
   ).toBeVisible();
   await expect(page.getByText("Reset demo")).toHaveCount(0);
   await expect(

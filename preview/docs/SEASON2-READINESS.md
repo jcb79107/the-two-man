@@ -11,25 +11,29 @@ Nothing here launches a season, changes production data or deploys.
   graphics, commissioner publishing) is built and tested, but only against the
   fictional teams and fixtures in `src/data.ts`. See
   [SEASON2-PLAYER-RECHECK.md](SEASON2-PLAYER-RECHECK.md).
-- Season 1 ran May 1 to October 1: pod matches in May and June, quarterfinals in
-  July, semifinals in August, the final in September. If Season 2 follows the
-  same calendar, the field and pods need to be final by about mid-April 2027.
+- Confirmed by Jason on December 5, 2026: Season 2 runs April through
+  October 31, 2027 (or until the last match), with a $200 buy-in per team.
+  These live in `src/season2.ts`, and the offseason homepage, rules note and
+  page descriptions now show the season window. The buy-in is not shown
+  publicly yet.
 
 ## Decisions only the commissioner can make
 
 Each item is a placeholder until Jason confirms it. Do not infer any of them
 from the fictional preview.
 
-1. **Dates:** season start and end, and the deadline for each round.
-   _Placeholder: TBD._
+1. **Round deadlines:** the exact April start day and the deadline for each
+   round inside the April to October window. _Placeholder: TBD._
 2. **Field and format:** number of teams, pods, matches per team, playoff size.
-   Season 1 was 18 teams, six pods of three, two pod matches, eight-team playoff.
+   Season 1 was 18 teams, six pods of three, two pod matches, eight-team
+   playoff. _Placeholder: assumed the same until confirmed._
+3. **Roster:** the confirmed pairs and the pod draw. Jason will fix the roster
+   later. _Placeholder: TBD._
+4. **Payouts:** how the $200-per-team pot is paid out (at 18 teams, $3,600).
+   The preview's sample purse still uses an illustrative $250 per team.
    _Placeholder: TBD._
-3. **Roster:** the confirmed pairs and the pod draw. _Placeholder: TBD._
-4. **Money:** buy-in, payout amounts and how prizes split. Preview amounts are
-   illustrative only. _Placeholder: TBD._
 5. **Open rules:** unresolved-tie procedure, any extension procedure for
-   unplayed matches, optional early (April) play. Already confirmed on
+   unplayed matches. Already confirmed on
    November 5, 2026: GHIN is the source of truth, 90% four-ball allowance,
    lowest player at zero, one stroke per hole maximum, full cards for pod
    matches, winner and margin only for playoffs.
@@ -55,7 +59,10 @@ from the fictional preview.
 7. Optional, before the season rather than during it: evaluate Next.js 16 and
    ESLint 10. Both are major upgrades; 15.5.29 is the newest 15.x release today.
 
-## Done in this pass
+## Done so far
 
 - Patched the two open npm advisories (`cross-spawn`, a development-only
   `minimatch` copy) with `npm audit fix`. `npm audit` reports 0 vulnerabilities.
+- Added `src/season2.ts` with the confirmed season window and buy-in, and
+  replaced "details coming this winter" copy on the offseason site with the
+  season window.

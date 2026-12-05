@@ -4,7 +4,7 @@ The Two-Man is a two-person team golf tournament. Follow match results, standing
 and the playoff bracket, explore past seasons and player records, and revisit the
 matches that decided the championship.
 
-Season 1 is in the books. Season 2 details are coming this winter.
+Season 1 is in the books. Season 2 runs April through October 31, 2027.
 
 [Visit thetwoman.site](https://www.thetwoman.site)
 

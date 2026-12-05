@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { archive2026, entryName } from "./history-data";
+import { season2 } from "./season2";
 import { Icon, Mark, PageHeading } from "./ui";
 
 export function OffseasonHome() {
@@ -52,11 +53,11 @@ export function OffseasonHome() {
       <section className="offseason-next">
         <div>
           <p className="eyebrow">Up next · Season 2</p>
-          <h2>See you next season.</h2>
+          <h2>See you in April.</h2>
         </div>
         <p>
-          The field and format are still taking shape. Details coming this
-          winter.
+          Season 2 runs {season2.window}. The field and format are still taking
+          shape.
         </p>
       </section>
       <Link className="text-link" href="/history">
@@ -71,8 +72,8 @@ export function OffseasonRules() {
     <>
       <PageHeading eyebrow="2026 · Season 1 archive" title="Rules & format" />
       <p className="offseason-rules-note">
-        These are the Season 1 rules. Season 2’s field, format and schedule will
-        be announced this winter.
+        These are the Season 1 rules. Season 2 runs {season2.window}; its field
+        and format will be announced before the season.
       </p>
       <div className="rules-list">
         {[
