@@ -1,6 +1,6 @@
 "use client";
+import { useQuery } from "./search-params";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { matchReturn } from "./match-return";
 import { useRef, useState } from "react";
 import { usePreview } from "./store";
@@ -28,7 +28,7 @@ const players = (m: Match) => [
 ];
 export function MatchDetail({ id }: { id: string }) {
   const { matches } = usePreview();
-  const params = useSearchParams();
+  const params = useQuery();
   const back = matchReturn(new URLSearchParams(params.toString()));
   const m = matches.find((m) => m.id === id);
   const [section, setSection] = useState("card");

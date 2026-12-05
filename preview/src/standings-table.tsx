@@ -1,5 +1,6 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "./search-params";
+import { useRouter } from "next/navigation";
 import { compareStanding, type Standing } from "./domain";
 import { Icon, TeamAvatar, TeamName } from "./ui";
 import { sortKeys, sortStandings, type SortKey } from "./standings-view";
@@ -18,14 +19,14 @@ export function StandingsTable({
   rows: Standing[];
   label: string;
 }) {
-  const query = useSearchParams();
+  const query = useQuery();
   const router = useRouter();
   const requested = query.get("sort") as SortKey;
   const sort = sortKeys.includes(requested) ? requested : null;
   const direction = query.get("direction") === "asc" ? "asc" : "desc";
   const sorted = sort ? sortStandings(rows, sort, direction) : rows;
   function change(key: SortKey) {
-    const params = new URLSearchParams(query);
+    const params = new URLSearchParams(query.toString());
     params.set("sort", key);
     params.set(
       "direction",

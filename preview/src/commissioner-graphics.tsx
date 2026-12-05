@@ -1,14 +1,15 @@
 "use client";
+import { useQuery } from "./search-params";
 import { useEffect, useRef, useState } from "react";
 import type { GraphicResult } from "./graphic-state";
 import NextImage from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { publication } from "./publication";
 import { type Match, nameOf } from "./data";
 import { graphicSvg, type GraphicKind } from "./commissioner-graphic-model";
 export function CommissionerGraphics({ matches }: { matches: Match[] }) {
-  const params = useSearchParams();
+  const params = useQuery();
   const router = useRouter();
   const requestedKind = params.get("graphic");
   const kind: GraphicKind =

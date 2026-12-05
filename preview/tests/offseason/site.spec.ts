@@ -9,7 +9,7 @@ import {
 } from "../scorecard-clarity";
 import { expectRecordScopeJourney } from "../record-book";
 import { test, expect } from "@playwright/test";
-import { archive2026 } from "../../src/history-data";
+import { archive2026, entryName, players } from "../../src/history-data";
 
 test("four-ball scorecard uses traditional symbols and grouped team scores", async ({
   page,
@@ -340,4 +340,23 @@ test("detail return links preserve filtered lists after reload", async ({
   page,
 }) => {
   await expectListReturn(page);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("match, team and player pages are prerendered", async ({ page }) => {
+    const team = archive2026.entries[0].teamId;
+    const player = players.find((p) => p.id.startsWith("s1-"))!;
+    await page.goto("/history/2026/matches/final");
+    await expect(page.locator(".archived-result")).toContainText(
+      "Barron & Loewenstein",
+    );
+    await page.goto(`/records/teams/${team}`);
+    await expect(page.locator("h1")).toContainText(
+      entryName(archive2026, team),
+    );
+    await page.goto(`/players/${player.id}`);
+    await expect(page.locator("h1")).toContainText(player.name);
+    await expect(page.getByText("Opening the clubhouse")).toHaveCount(0);
+  });
 });

@@ -1,11 +1,12 @@
 "use client";
+import { QueryProvider, useQuery } from "./search-params";
 import { offseason } from "./site-mode";
 import { OffseasonHome, OffseasonRules } from "./offseason";
 import { ArchiveGraphics } from "./archive-graphics";
 import { publication } from "./publication";
 import Link from "next/link";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { usePreview } from "./store";
 import { teams, pods, nameOf, money, season, dateLabel } from "./data";
 import { standings, podWinner, qualified } from "./domain";
@@ -56,9 +57,9 @@ const nav = offseason
     ];
 export function PreviewApp() {
   return (
-    <Suspense fallback={<div className="loading">Opening the clubhouse…</div>}>
+    <QueryProvider>
       <App />
-    </Suspense>
+    </QueryProvider>
   );
 }
 function App() {
@@ -584,7 +585,7 @@ function Home() {
 }
 function Matches() {
   const { matches } = usePreview();
-  const query = useSearchParams();
+  const query = useQuery();
   const requestedFilter = query.get("filter");
   const filter =
     requestedFilter === "review"
@@ -711,7 +712,7 @@ function Matches() {
 }
 function Standings() {
   const { matches } = usePreview();
-  const query = useSearchParams();
+  const query = useQuery();
   const view = query.get("view") ?? "pods";
   const rows = standings(matches);
   return (
@@ -924,7 +925,7 @@ function TeamDetail({ id }: { id: string }) {
 }
 function Bracket() {
   const { matches } = usePreview();
-  const params = useSearchParams();
+  const params = useQuery();
   const scenario = params.get("scenario") === "final";
   const seeds = qualified(matches);
   return (
@@ -1218,7 +1219,7 @@ function PlayoffPairing({ match: m }: { match: BracketMatch }) {
   );
 }
 function PlayoffDetail({ id }: { id: string }) {
-  const params = useSearchParams();
+  const params = useQuery();
   const back = matchReturn(new URLSearchParams(params.toString()));
   const game = publication.games.find((g) => g.id === id);
   if (!game)
