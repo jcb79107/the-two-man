@@ -1,5 +1,19 @@
 # Agent operating rules
 
+## Switching agents
+
+Codex, Claude Code, Dots and Claude Duet all work in this repo. `CLAUDE.md`
+imports this file, so every agent follows the same rules.
+
+- Read `HANDOFF.md` before you start. It says what the last agent did and what's next.
+- Before you stop, rewrite `HANDOFF.md` in place (replace it, keep it short) and
+  commit it with your branch's changes. On a merge conflict in it, keep the newest.
+- Decisions and ticket updates still go in Notion, per the Agent Operating Guide.
+  `HANDOFF.md` names the ticket; it is not the record. Notion links stay out of
+  this public repo.
+
+## Repository rules
+
 - Source: `origin/main` in `jcb79107/the-two-man`.
 - Canonical checkout: `/Users/jason/Developer/active/the-two-man`.
 - Live domain: https://www.thetwoman.site; existing Vercel project: `the_two_man`.
