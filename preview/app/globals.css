@@ -482,12 +482,12 @@ label {
   color: var(--pine);
 }
 .more-nav {
-  position: fixed;
-  top: var(--header);
+  position: absolute;
+  top: 100%;
   right: 0;
   left: 0;
   z-index: 29;
-  max-height: calc(100vh - var(--header) - var(--tabbar));
+  max-height: calc(100dvh - var(--header) - var(--tabbar) - 36px);
   padding: 8px var(--gutter) 16px;
   overflow-y: auto;
   border-bottom: 1px solid var(--rule);
@@ -2097,6 +2097,9 @@ tr.clinched th {
   --team-tint: var(--clay-tint);
 }
 .score-table .score-team-heading th {
+  position: static;
+  width: auto;
+  box-shadow: none;
   height: 32px;
   padding: 4px 10px;
   border-top: 2px solid var(--team-color);
@@ -2105,6 +2108,12 @@ tr.clinched th {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--team-color);
+}
+.score-team-label {
+  position: sticky;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
 }
 .score-team-letter {
   display: inline-grid;

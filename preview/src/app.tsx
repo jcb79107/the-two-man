@@ -117,8 +117,23 @@ function App() {
         menuButton.current?.focus();
       }
     };
+    // Focus or a press outside the menu and its button closes it.
+    const outside = (event: Event) => {
+      const t = event.target as Node;
+      if (
+        !document.getElementById("more-navigation")?.contains(t) &&
+        !menuButton.current?.contains(t)
+      )
+        setMenu(false);
+    };
     document.addEventListener("keydown", dismiss);
-    return () => document.removeEventListener("keydown", dismiss);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("pointerdown", outside);
+    };
   }, [menu]);
   const current = (href: string) =>
     isActive(href, path, view) ? ("page" as const) : undefined;
@@ -219,37 +234,38 @@ function App() {
             <Icon name={menu ? "close" : "menu"} size={20} />
           </button>
         </div>
+        {menu && (
+          <nav
+            id="more-navigation"
+            className="more-nav"
+            aria-label="More navigation"
+          >
+            {[
+              ["/history", "Season history"],
+              ["/champions", "Champions"],
+              ["/records", "All-time records"],
+              ...(offseason ? [] : [["/earnings", "The purse"]]),
+              ["/rules", "Format & rules"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} onClick={() => setMenu(false)}>
+                {label}
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
+            <a href={RULES_JUDGE_URL} target="_blank" rel="noreferrer">
+              AI rules judge
+              <span className="sr-only"> (opens in a new tab)</span>
+              <Icon name="ai" size={16} />
+            </a>
+            <a href={INSTAGRAM} target="_blank" rel="noreferrer">
+              Instagram
+              <span className="sr-only"> (opens in a new tab)</span>
+              <Icon name="instagram" size={16} />
+            </a>
+          </nav>
+        )}
       </header>
-      {menu && (
-        <nav
-          id="more-navigation"
-          className="more-nav"
-          aria-label="More navigation"
-        >
-          {[
-            ["/history", "Season history"],
-            ["/champions", "Champions"],
-            ["/records", "All-time records"],
-            ...(offseason ? [] : [["/earnings", "The purse"]]),
-            ["/rules", "Format & rules"],
-          ].map(([href, label]) => (
-            <Link key={href} href={href} onClick={() => setMenu(false)}>
-              {label}
-              <Icon name="chevron" size={16} />
-            </Link>
-          ))}
-          <a href={RULES_JUDGE_URL} target="_blank" rel="noreferrer">
-            AI rules judge
-            <span className="sr-only"> (opens in a new tab)</span>
-            <Icon name="ai" size={16} />
-          </a>
-          <a href={INSTAGRAM} target="_blank" rel="noreferrer">
-            Instagram
-            <span className="sr-only"> (opens in a new tab)</span>
-            <Icon name="instagram" size={16} />
-          </a>
-        </nav>
-      )}
+
       <main
         id="main"
         className={path === "/review" ? "main commissioner-main" : "main"}

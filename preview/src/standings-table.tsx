@@ -116,8 +116,8 @@ export function StandingsTable({
                           <span className="status-tag">Pod winner</span>
                         )}
                         <span className="row-sub">
-                          {r.holesWon} holes won · {r.played ? r.net : "—"} net
-                          · {r.played}/2 played
+                          {r.holesWon} {r.holesWon === 1 ? "hole" : "holes"} won
+                          · {r.played ? r.net : "—"} net · {r.played}/2 played
                         </span>
                       </span>
                     </span>

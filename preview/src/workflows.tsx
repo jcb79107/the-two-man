@@ -321,10 +321,12 @@ export function Scorecard({
             >
               <tr className="score-team-heading">
                 <th scope="rowgroup" colSpan={12}>
-                  <span className="score-team-letter">
-                    {side === 0 ? "A" : "B"}
+                  <span className="score-team-label">
+                    <span className="score-team-letter">
+                      {side === 0 ? "A" : "B"}
+                    </span>
+                    {teamLabels[side]}
                   </span>
-                  {teamLabels[side]}
                 </th>
               </tr>
               {[side * 2, side * 2 + 1].map((p) => (

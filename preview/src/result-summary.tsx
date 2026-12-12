@@ -11,8 +11,9 @@ export function ResultSummary({ match }: { match: Match }) {
         <p className="eyebrow">18-hole result</p>
         <h2>How the points were earned</h2>
         <p>
-          <strong>{nameOf(match.a)}</strong>: {a} holes won ·{" "}
-          <strong>{nameOf(match.b)}</strong>: {b} holes won · {tied} halved
+          <strong>{nameOf(match.a)}</strong>: {a} {a === 1 ? "hole" : "holes"}{" "}
+          won · <strong>{nameOf(match.b)}</strong>: {b}{" "}
+          {b === 1 ? "hole" : "holes"} won · {tied} halved
         </p>
       </div>
       <div className="result-hole-strip" aria-label="Hole outcomes">

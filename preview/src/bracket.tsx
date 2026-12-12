@@ -71,6 +71,16 @@ export function ConnectedBracket({
   const target =
     followedMatch ??
     (focusRound ? nodes.find((n) => n.round === focusRound)?.id : undefined);
+  // Deep links like #bracket-q3 resolve after the client renders the tree.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id.startsWith("bracket-")) return;
+    document.getElementById(id)?.scrollIntoView({
+      block: "start",
+      inline: "start",
+      behavior: "instant",
+    });
+  }, []);
   useEffect(() => {
     const container = scroller.current;
     const card = target
@@ -86,9 +96,7 @@ export function ConnectedBracket({
     });
   }, [target, round]);
   const resultHref = (m: BracketMatch) =>
-    baseHref === "/bracket"
-      ? `${m.href}?from=bracket&round=${round}${selectedTeam ? `&team=${selectedTeam}` : ""}`
-      : m.href!;
+    `${m.href}?from=bracket&round=${round}${selectedTeam ? `&team=${selectedTeam}` : ""}`;
   const nextLabel = (m: BracketMatch) =>
     m.next ? (m.next === "final" ? "Final" : byId(m.next).label) : null;
   const card = (m: BracketMatch, list = false) => (

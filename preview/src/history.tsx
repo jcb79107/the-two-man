@@ -404,8 +404,9 @@ export function SeasonArchive({ year }: { year: number }) {
                                         </span>
                                       )}
                                       <span className="row-sub">
-                                        {r.holesWon} holes won · {r.netTotal}{" "}
-                                        net
+                                        {r.holesWon}{" "}
+                                        {r.holesWon === 1 ? "hole" : "holes"}{" "}
+                                        won · {r.netTotal} net
                                         {finish ? ` · ${finish}` : ""}
                                       </span>
                                     </span>
@@ -1120,12 +1121,21 @@ export function ArchivedMatch({ year, id }: { year: number; id: string }) {
       ? "results"
       : "playoffs",
   );
+  // Return to the bracket view the visitor came from; only known values pass.
+  const fromBracket = params.get("from") === "bracket";
+  if (fromBracket) {
+    const round = params.get("round") ?? "";
+    const team = params.get("team") ?? "";
+    if (["quarters", "semis", "final"].includes(round))
+      backQuery.set("round", round);
+    if (s.entries.some((e) => e.teamId === team)) backQuery.set("team", team);
+  }
   const names: [string, string] = [entryName(s, g.a), entryName(s, g.b)];
   return (
     <>
       <Link href={`/history/${year}?${backQuery}`} className="back-link">
         <Icon name="back" size={16} />
-        {year} season archive
+        {fromBracket ? "Back to bracket" : `${year} season archive`}
       </Link>
       <PageHeading
         eyebrow={`${year} · ${dateLabel(g.date)} · ${g.course}`}
