@@ -8,12 +8,14 @@ import type { HistoricalGame } from "./history-data";
 import { Icon } from "./ui";
 import { dateLabel } from "./data";
 const roundLabels = {
-  overview: "Overview",
-  all: "Full bracket",
-  quarters: "Quarters",
-  semis: "Semis",
+  all: "Bracket",
+  quarters: "Quarterfinals",
+  semis: "Semifinals",
   final: "Final",
 };
+type Round = keyof typeof roundLabels;
+// One tree for every screen: desktop shows all columns; phones swipe between
+// round columns with the connectors still visible. Read-only presentation.
 export function ConnectedBracket({
   seedIds = [],
   games = [],
@@ -28,18 +30,26 @@ export function ConnectedBracket({
   const scroller = useRef<HTMLDivElement>(null);
   const params = useQuery();
   const selected = params.get("round") ?? "all";
-  const round = Object.hasOwn(roundLabels, selected)
-    ? (selected as keyof typeof roundLabels)
-    : "overview";
+  const round: Round = Object.hasOwn(roundLabels, selected)
+    ? (selected as Round)
+    : "all";
   const nodes = bracketMatches(seedIds, games);
   const router = useRouter();
   const selectedTeam = params.get("team") ?? "";
   const route = teamPath(nodes, selectedTeam);
-  const field = nodes
-    .filter((n) => n.round === "quarters")
+  const byId = (id: string) => nodes.find((n) => n.id === id)!;
+  const final = byId("final");
+  // Column order follows recorded feeder relationships, not seed arithmetic.
+  const semis = (final.sources ?? ["s1", "s2"]).map(byId);
+  const quarterPairs = semis.map((s) => (s.sources ?? []).map(byId));
+  const field = quarterPairs
+    .flat()
     .flatMap((n) => n.slots)
     .filter((s) => s.id);
-  const focusRound = nodes.find((n) => !n.winner)?.round ?? "final";
+  const champion = final.winner
+    ? final.slots.find((s) => s.id === final.winner)
+    : null;
+  const focusRound = nodes.find((n) => !n.winner)?.round;
   const href = (r: string, id?: string, team = selectedTeam) => {
     const [pathname, search] = baseHref.split("?");
     const query = new URLSearchParams(search);
@@ -56,102 +66,102 @@ export function ConnectedBracket({
     )?.id ??
     [...route]
       .reverse()
-      .find((id) =>
-        nodes
-          .find((n) => n.id === id)
-          ?.slots.some((s) => s.id === selectedTeam),
-      );
+      .find((id) => byId(id).slots.some((s) => s.id === selectedTeam));
+  // Bring the followed team's match, or the live round, into the scroller.
+  const target =
+    followedMatch ??
+    (focusRound ? nodes.find((n) => n.round === focusRound)?.id : undefined);
+  // Deep links like #bracket-q3 resolve after the client renders the tree.
   useEffect(() => {
-    const container = scroller.current;
-    const target = followedMatch
-      ? container?.querySelector<HTMLElement>(`#bracket-${followedMatch}`)
-      : null;
-    if (!container || !target || (round !== "all" && round !== "overview"))
-      return;
-    const bounds = container.getBoundingClientRect();
-    const card = target.getBoundingClientRect();
-    container.scrollTo({
-      left:
-        container.scrollLeft +
-        card.left -
-        bounds.left -
-        (container.clientWidth - card.width) / 2,
+    const id = window.location.hash.slice(1);
+    if (!id.startsWith("bracket-")) return;
+    document.getElementById(id)?.scrollIntoView({
+      block: "start",
+      inline: "start",
       behavior: "instant",
     });
-  }, [selectedTeam, followedMatch, round]);
-  const quarterSlots = nodes
-    .filter((n) => n.round === "semis")
-    .flatMap((n) => n.sources ?? []);
-  const layoutId = (m: BracketMatch) =>
-    m.round === "quarters" ? `q${quarterSlots.indexOf(m.id) + 1}` : m.id;
-  const card = (m: BracketMatch, mobile = false) => (
+  }, []);
+  useEffect(() => {
+    const container = scroller.current;
+    const card = target
+      ? container?.querySelector<HTMLElement>(`#bracket-${target}`)
+      : null;
+    if (!container || !card || round !== "all") return;
+    const bounds = container.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    if (box.left >= bounds.left && box.right <= bounds.right) return;
+    container.scrollTo({
+      left: container.scrollLeft + box.left - bounds.left - 12,
+      behavior: "instant",
+    });
+  }, [target, round]);
+  const resultHref = (m: BracketMatch) =>
+    `${m.href}?from=bracket&round=${round}${selectedTeam ? `&team=${selectedTeam}` : ""}`;
+  const nextLabel = (m: BracketMatch) =>
+    m.next ? (m.next === "final" ? "Final" : byId(m.next).label) : null;
+  const card = (m: BracketMatch, list = false) => (
     <article
-      id={`${mobile ? "mobile-" : ""}bracket-${m.id}`}
+      id={`bracket-${m.id}`}
       key={m.id}
-      className={`tournament-match match-${layoutId(m)}${m.winner ? " decided" : ""}${route.includes(m.id) ? " on-path" : ""}${selectedTeam && !route.includes(m.id) ? " off-path" : ""}`}
+      className={`tournament-match${m.winner ? " decided" : ""}${m.slots.some((s) => s.seed) ? "" : " unseeded"}${route.includes(m.id) ? " on-path" : ""}${selectedTeam && !route.includes(m.id) ? " off-path" : ""}`}
       aria-label={`${m.label} ${m.winner ? "completed" : "not played"}`}
     >
-      <div className="tournament-match-meta">
+      <header className="tournament-match-meta">
         <strong>{m.label}</strong>
         <span>
           {m.winner
-            ? `${m.score} · Final`
+            ? m.date
+              ? dateLabel(m.date)
+              : "Final"
             : m.slots.every((s) => s.id)
               ? "Pre-match"
               : "TBD"}
         </span>
-      </div>
-      {m.slots.map((s, i) => (
-        <div
-          key={i}
-          className={`tournament-team${m.winner === s.id && s.id ? " winner" : ""}${m.winner && m.winner !== s.id ? " eliminated" : ""}`}
-        >
-          <span
-            className="tournament-seed"
-            aria-label={s.seed ? `Seed ${s.seed}` : undefined}
+      </header>
+      {m.slots.map((s, i) => {
+        const won = m.winner === s.id && !!s.id;
+        return (
+          <div
+            key={i}
+            className={`tournament-team${won ? " winner" : ""}${m.winner && !won ? " eliminated" : ""}${s.id === selectedTeam && s.id ? " followed" : ""}${s.id ? "" : " placeholder"}`}
           >
-            {s.seed ?? "—"}
-          </span>
-          <span>{s.label}</span>
-          {m.winner === s.id && s.id && (
-            <span className="winner-mark">
-              <Icon name="check" size={14} />
-              <span className="sr-only">Winner</span>
+            <span
+              className="tournament-seed"
+              aria-label={s.seed ? `Seed ${s.seed}` : undefined}
+            >
+              {s.seed ?? ""}
             </span>
+            <span className="tournament-name">{s.label}</span>
+            {won && (
+              <span
+                className={`tournament-score${String(m.score ?? "").length > 7 ? " score-note" : ""}`}
+              >
+                {m.score}
+                <span className="sr-only"> · Winner</span>
+              </span>
+            )}
+          </div>
+        );
+      })}
+      {(m.href || list) && (
+        <footer className="tournament-match-footer">
+          {m.href ? (
+            <Link href={resultHref(m)} aria-label={`Open ${m.label} result`}>
+              Result <Icon name="chevron" size={13} />
+            </Link>
+          ) : (
+            <span>Not played</span>
           )}
-        </div>
-      ))}
-      {m.date && <p className="bracket-date">{dateLabel(m.date)}</p>}
-      <div className="tournament-match-footer">
-        {m.href ? (
-          <Link
-            href={
-              baseHref === "/bracket"
-                ? `${m.href}?from=bracket&round=${round}${selectedTeam ? `&team=${selectedTeam}` : ""}`
-                : m.href
-            }
-            aria-label={`Open ${m.label} result`}
-          >
-            View result <Icon name="arrow" size={13} />
-          </Link>
-        ) : (
-          <span>Not played</span>
-        )}
-        {m.next ? (
-          <Link
-            href={href(m.round === "quarters" ? "semis" : "final", m.next)}
-            aria-label={`${m.label} winner advances to ${m.next === "final" ? "Final" : nodes.find((node) => node.id === m.next)!.label}`}
-          >
-            To{" "}
-            {m.next === "final"
-              ? "Final"
-              : nodes.find((node) => node.id === m.next)!.label}{" "}
-            →
-          </Link>
-        ) : (
-          <span>{m.winner ? "Champion" : "For the title"}</span>
-        )}
-      </div>
+          {list && m.next && (
+            <Link
+              href={href(m.round === "quarters" ? "semis" : "final", m.next)}
+              aria-label={`${m.label} winner advances to ${nextLabel(m)}`}
+            >
+              Winner to {nextLabel(m)} →
+            </Link>
+          )}
+        </footer>
+      )}
     </article>
   );
   return (
@@ -159,110 +169,108 @@ export function ConnectedBracket({
       className="connected-bracket"
       aria-label={`${label} playoff bracket`}
     >
-      <nav className="tabs bracket-view-tabs" aria-label="Bracket view">
-        {Object.entries(roundLabels)
-          .filter(([r]) => r !== "overview")
-          .sort(([a], [b]) => (a === "all" ? -1 : b === "all" ? 1 : 0))
-          .map(([r, title]) => (
+      <div className="bracket-toolbar">
+        <nav className="segmented bracket-view-tabs" aria-label="Bracket view">
+          {(Object.keys(roundLabels) as Round[]).map((r) => (
             <Link
               key={r}
               href={href(r)}
               aria-current={r === round ? "page" : undefined}
             >
-              {title}
+              {r === "all"
+                ? "Bracket"
+                : r === "final"
+                  ? "Final"
+                  : roundLabels[r].replace("finals", "s")}
             </Link>
           ))}
-      </nav>
-      {field.length > 0 && (
-        <label className="bracket-team-filter">
-          Follow a team
-          <select
-            value={field.some((s) => s.id === selectedTeam) ? selectedTeam : ""}
-            onChange={(e) =>
-              router.replace(href(round, undefined, e.target.value), {
-                scroll: false,
-              })
-            }
-          >
-            <option value="">All teams</option>
-            {field.map((s) => (
-              <option key={s.id} value={s.id!}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+        </nav>
+        {field.length > 0 && (
+          <label className="bracket-team-filter select-control">
+            <span>Follow a team</span>
+            <select
+              value={
+                field.some((s) => s.id === selectedTeam) ? selectedTeam : ""
+              }
+              onChange={(e) =>
+                router.replace(href(round, undefined, e.target.value), {
+                  scroll: false,
+                })
+              }
+            >
+              <option value="">All teams</option>
+              {field.map((s) => (
+                <option key={s.id} value={s.id!}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       {route.length > 0 && (
         <p className="path-summary" role="status">
           {field.find((s) => s.id === selectedTeam)?.label}:{" "}
-          {route.map((id) => nodes.find((n) => n.id === id)!.label).join(" → ")}
+          {route.map((id) => byId(id).label).join(" → ")}
         </p>
       )}
-      {round === "all" || round === "overview" ? (
-        <>
-          <p className="table-hint">
-            Swipe to follow the bracket, or choose a round above.
-          </p>
-          <div
-            ref={scroller}
-            className={`tournament-scroll${round === "overview" ? " responsive-board" : ""}`}
-            role="region"
-            aria-label="Full connected bracket, horizontally scrollable"
-            tabIndex={0}
-          >
-            <div className="tournament-board">
-              <div className="tournament-heading heading-qleft">
-                Quarterfinals
+      {round === "all" ? (
+        <div
+          ref={scroller}
+          className="tournament-scroll"
+          role="region"
+          aria-label="Connected bracket, scroll sideways for later rounds"
+          tabIndex={0}
+        >
+          <div className="bracket-tree">
+            <div className="bracket-round">
+              <h2>Quarterfinals</h2>
+              <div className="bracket-col">
+                {quarterPairs.map((pair, i) => (
+                  <div className="bracket-pair" key={i}>
+                    {pair.map((m) => card(m))}
+                  </div>
+                ))}
               </div>
-              <div className="tournament-heading heading-sleft">Semifinals</div>
-              <div className="tournament-heading heading-final">
-                <Icon name="cup" size={22} /> Championship
+            </div>
+            <div className="bracket-round">
+              <h2>Semifinals</h2>
+              <div className="bracket-col">
+                <div className="bracket-pair">{semis.map((m) => card(m))}</div>
               </div>
-              <div className="tournament-heading heading-sright">
-                Semifinals
+            </div>
+            <div className="bracket-round">
+              <h2>Final</h2>
+              <div className="bracket-col">
+                <div className="bracket-single">{card(final)}</div>
               </div>
-              <div className="tournament-heading heading-qright">
-                Quarterfinals
+            </div>
+            <div className="bracket-round champion-round">
+              <h2>Champion</h2>
+              <div className="bracket-col">
+                <div
+                  className={`bracket-champion${champion ? " crowned" : ""}`}
+                >
+                  <Icon name="cup" size={28} />
+                  {champion ? (
+                    <>
+                      <strong>{champion.label}</strong>
+                      <span>Won the final {final.score}</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>To be decided</strong>
+                      <span>Winner of the final</span>
+                    </>
+                  )}
+                </div>
               </div>
-              <svg
-                className="tournament-lines"
-                viewBox="0 0 1200 600"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M220 180 H232.5 V330 H245 M220 480 H232.5 V330" />
-                <path d="M980 180 H967.5 V330 H955 M980 480 H967.5 V330" />
-                <path d="M465 330 H490 M735 330 H710" />
-              </svg>
-              {nodes.map((m) => card(m))}
-              <p className="tournament-path-note">
-                {nodes
-                  .filter((n) => n.round === "semis")
-                  .map(
-                    (n) =>
-                      `${n.sources?.map((id) => nodes.find((x) => x.id === id)!.label).join(" + ")} → ${n.label}`,
-                  )
-                  .join(" · ")}{" "}
-                → Final
-              </p>
             </div>
           </div>
-          {round === "overview" && (
-            <div className="mobile-bracket-overview">
-              <h3>{roundLabels[focusRound]}</h3>
-              <p>Current round · choose Full bracket for the complete tree.</p>
-              <div className="tournament-round-list">
-                {nodes
-                  .filter((m) => m.round === focusRound)
-                  .map((m) => card(m, true))}
-              </div>
-            </div>
-          )}
-        </>
+        </div>
       ) : (
         <div className="tournament-round-list">
-          {nodes.filter((m) => m.round === round).map((m) => card(m))}
+          {nodes.filter((m) => m.round === round).map((m) => card(m, true))}
         </div>
       )}
     </section>

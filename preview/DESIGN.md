@@ -5,11 +5,12 @@ colors:
   primary: '#073e2f'
   background: '#f6f4eb'
   surface: '#fffef9'
-  text: '#182d26'
-  muted: '#56665e'
-  border: '#d5dbd1'
+  text: '#15291f'
+  muted: '#56655c'
+  border: '#dadfd4'
   accent: '#dce8b3'
-  attention: '#ac4d32'
+  attention: '#8f3f26'
+  championship: '#8c6a24'
 typography:
   display:
     fontFamily: 'Anton, Arial Narrow, sans-serif'
@@ -18,8 +19,8 @@ typography:
   utility:
     fontFamily: 'SFMono-Regular, Consolas, monospace'
 rounded:
-  control: '4px'
-  panel: '6px'
+  control: '3px'
+  panel: '0px'
 spacing:
   compact: '12px'
   standard: '24px'
@@ -41,13 +42,13 @@ Pine and cream retain the supplied assets' identity. Pale green supports the mas
 Anton supplies consistent athletic display lettering. Its Latin WOFF2 ships with the app through @fontsource/anton under the SIL Open Font License; no third-party font request is needed. Avenir/Helvetica body text and monospace competition labels differentiate information. Display faces are reserved for page titles and the brand; data remains readable and tabular.
 
 ## Layout
-A compact season heading and recent results lead the clubhouse, followed by match rows and navigable data. Desktop uses up to 1,360px. At 900px, navigation becomes a bottom bar plus an explicit More menu. At 560px, page columns stack. Tables own their horizontal scroll; the document owns vertical scroll. No global overflow hiding. Preview controls remain visibly separate from product UI.
+A compact season heading and recent results lead the clubhouse, followed by match rows and navigable data. Content is capped at 1,180px. Below 900px, navigation becomes a five-item bottom bar plus an explicit More menu. Breakpoints are 640px (detail table columns appear), 900px (desktop header) and 1,200px (pods sit two-up). Tables own their horizontal scroll; the document owns vertical scroll. No global overflow hiding. Preview controls remain visibly separate from product UI.
 
 ## Elevation & Depth
 Flat surfaces with borders. Only the illustrative paper card and temporary status message use shadows. No glass panels, background gradients or decorative charts.
 
 ## Shapes
-4px controls, 6px panels; circles only for team initials, score notation and a small establishment stamp. No nested pill cards.
+3px controls; panels are square ruled boards. Circles only for team initials, score notation and a small establishment stamp. No nested pill cards.
 
 ## Components
 `src/ui.tsx` owns icons, logo, heading, badge, team avatar, match row, section title and empty state. `src/workflows.tsx` owns the single reusable scorecard. Native selects and date/time pickers deliberately retain OS-owned geometry. Scope: en-US, Central daylight time for the staged April–June 2027 dates.
@@ -89,3 +90,32 @@ cards show the final match-play result. Standings and career tables use tabular
 numbers, alternating paper rows, and aligned numeric columns. Bracket round
 headers use pine; the home championship result receives its own score line.
 No reference branding, external assets, new dependencies, or scoring changes.
+
+## Clubhouse Board — December 12
+
+Five directions were explored: an Augusta-style hand-set scoreboard, a scorebook
+ledger, broadcast graphics, Ryder Cup match cards, and a printed tournament
+program. The chosen direction combines the scoreboard's pine bands and the match
+cards' versus header on the ledger's paper.
+
+- One pine **band** per page at most, reserved for the big moment: the champion,
+  the live round, or season progress. Brass appears only for championships.
+- Results are **ruled score lines**, not cards: round and date, two names, a pine
+  bar on the winner, Anton numerals for points or the match-play margin.
+- Match pages open with a **match board**: two teams either side of the score,
+  winner flagged in text. On phones the score sits above the two teams.
+- Standings are pine-headed boards. Below 640px, and when pods sit two-up, holes
+  won, net and played fold into a sub-line under the team name, so tables never
+  scroll sideways.
+- The bracket is a **connected tree** drawn with CSS connectors. On phones each
+  round is a snap-scrolling column about 80% of the screen wide, so the next round
+  peeks in from the right; on wide screens all four columns fit without scrolling.
+- Shared five-item navigation in both modes: Home, Results (Matches in the demo),
+  Standings, Bracket, History. Rules, the AI rules judge and Instagram live in the
+  header or More menu.
+- Decorative CSS content (chevrons, separators) carries empty alternative text so
+  it never enters accessible names.
+
+`app/globals.css` was rewritten from 5,179 to about 3,100 lines in one ordered pass:
+tokens, base, controls, shell, shared patterns, pages, workflows, modes. Scorecard
+symbol geometry is unchanged and pinned by the offseason browser suite.

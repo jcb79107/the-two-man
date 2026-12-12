@@ -13,22 +13,23 @@ import { standings, podWinner, qualified } from "./domain";
 import {
   Icon,
   Mark,
-  Badge,
-  TeamAvatar,
   TeamName,
   PageHeading,
   SectionTitle,
   MatchRow,
+  MatchBoard,
+  ResultRow,
   Empty,
 } from "./ui";
 import { MatchDetail } from "./workflows";
 import { Commissioner } from "./commissioner";
 import { ConnectedBracket } from "./bracket";
 import {
-  archive2026,
   currentSeason,
   compareHistoricalGames,
   careerRows,
+  resultLine,
+  archive2026,
 } from "./history-data";
 import {
   HistoryHome,
@@ -40,21 +41,58 @@ import {
 } from "./history";
 import { StandingsTable } from "./standings-table";
 import { PlayoffPicture } from "./playoff-picture";
+import { qualificationField } from "./standings-view";
 import { matchReturn } from "./match-return";
 import { bracketMatches, type BracketMatch } from "./bracket-model";
 import { RULES_JUDGE_URL } from "./rules-judge";
-const nav = offseason
+
+const INSTAGRAM = "https://www.instagram.com/twomantournament/";
+const archiveView = (view: string) => `/history/2026?view=${view}`;
+// One information architecture in every season phase: the core product first.
+const nav: [string, string, string][] = offseason
   ? [
       ["/", "Home", "home"],
-      ["/history/2026", "Season 1", "cup"],
-      ["/history", "History", "calendar"],
+      [archiveView("results"), "Results", "results"],
+      [archiveView("standings"), "Standings", "table"],
+      [archiveView("playoffs"), "Bracket", "bracket"],
+      ["/history", "History", "history"],
     ]
   : [
       ["/", "Home", "home"],
-      ["/matches", "Matches", "calendar"],
+      ["/matches", "Matches", "results"],
       ["/standings", "Standings", "table"],
-      ["/bracket", "Bracket", "cup"],
+      ["/bracket", "Bracket", "bracket"],
+      ["/history", "History", "history"],
     ];
+const playoffId = /^(q\d|s\d|final)$/;
+function isActive(href: string, path: string, view: string | null) {
+  if (href === "/") return path === "/";
+  const historySection =
+    path === "/history" ||
+    path === "/champions" ||
+    path.startsWith("/records") ||
+    path.startsWith("/players");
+  if (href === "/history")
+    return (
+      historySection ||
+      (offseason &&
+        path === "/history/2026" &&
+        !["results", "standings", "playoffs"].includes(view ?? "")) ||
+      (!offseason && path.startsWith("/history"))
+    );
+  if (href.startsWith("/history/2026?view=")) {
+    const target = href.split("=")[1];
+    if (path === "/history/2026") return view === target;
+    const match = path.match(/^\/history\/2026\/matches\/(.+)$/);
+    if (!match) return false;
+    return target === (playoffId.test(match[1]) ? "playoffs" : "results");
+  }
+  if (href === "/bracket")
+    return path === "/bracket" || path.startsWith("/playoffs/");
+  if (href === "/standings")
+    return path === "/standings" || path.startsWith("/teams/");
+  return path.startsWith(href);
+}
 export function PreviewApp() {
   return (
     <QueryProvider>
@@ -64,11 +102,13 @@ export function PreviewApp() {
 }
 function App() {
   const path = usePathname();
+  const view = useQuery().get("view");
   const store = usePreview();
   const router = useRouter();
   const [resetOpen, setResetOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => setMenu(false), [path]);
   useEffect(() => {
     if (!menu) return;
     const dismiss = (event: KeyboardEvent) => {
@@ -77,9 +117,26 @@ function App() {
         menuButton.current?.focus();
       }
     };
+    // Focus or a press outside the menu and its button closes it.
+    const outside = (event: Event) => {
+      const t = event.target as Node;
+      if (
+        !document.getElementById("more-navigation")?.contains(t) &&
+        !menuButton.current?.contains(t)
+      )
+        setMenu(false);
+    };
     document.addEventListener("keydown", dismiss);
-    return () => document.removeEventListener("keydown", dismiss);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("pointerdown", outside);
+    };
   }, [menu]);
+  const current = (href: string) =>
+    isActive(href, path, view) ? ("page" as const) : undefined;
   return (
     <>
       <a href="#main" className="skip-link">
@@ -89,16 +146,14 @@ function App() {
         <div className="preview-strip">
           <span>
             <span className="preview-dot" /> Season 2 preview{" "}
-            <span className="strip-detail">· Sample current season</span>
+            <span className="strip-detail">· Fictional sample season</span>
           </span>
-          <div>
-            <button
-              onClick={() => setResetOpen(!resetOpen)}
-              aria-expanded={resetOpen}
-            >
-              Reset demo
-            </button>
-          </div>
+          <button
+            onClick={() => setResetOpen(!resetOpen)}
+            aria-expanded={resetOpen}
+          >
+            Reset demo
+          </button>
         </div>
       )}
       {resetOpen && (
@@ -125,80 +180,48 @@ function App() {
         <Link className="brand" href="/" aria-label="The Two-Man clubhouse">
           <Mark />
           <span className="wordmark">
-            THE
-            <br />
-            <b>TWO-MAN</b>
+            <small>The</small>
+            <b>Two-Man</b>
           </span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={
-                (
-                  href === "/"
-                    ? path === "/"
-                    : href === "/history" && offseason
-                      ? path === "/history" ||
-                        path.startsWith("/records") ||
-                        path.startsWith("/players") ||
-                        path === "/champions"
-                      : path.startsWith(href)
-                )
-                  ? "page"
-                  : undefined
-              }
-            >
+            <Link key={href} href={href} aria-current={current(href)}>
               {label}
             </Link>
           ))}
           {!offseason && (
-            <>
-              <Link
-                href="/earnings"
-                aria-current={path === "/earnings" ? "page" : undefined}
-              >
-                The purse
-              </Link>
-              <Link
-                href="/history"
-                aria-current={
-                  path.startsWith("/history") ||
-                  path.startsWith("/records") ||
-                  path.startsWith("/players") ||
-                  path === "/champions"
-                    ? "page"
-                    : undefined
-                }
-              >
-                History
-              </Link>
-            </>
+            <Link href="/earnings" aria-current={current("/earnings")}>
+              The purse
+            </Link>
           )}
         </nav>
         <div className="header-end">
-          <Link className="text-link header-rules" href="/rules">
-            <Icon name="book" size={18} /> <span>Rules</span>
+          <Link
+            className="header-link header-rules"
+            href="/rules"
+            aria-current={current("/rules")}
+          >
+            <Icon name="book" size={17} /> <span>Rules</span>
           </Link>
           <a
-            className="text-link header-ai"
+            className="header-link header-ai"
             href={RULES_JUDGE_URL}
             target="_blank"
             rel="noreferrer"
             aria-label="AI rules judge (opens in a new tab)"
           >
-            <Icon name="ai" size={18} />
+            <Icon name="ai" size={17} />
             <span>AI rules judge</span>
           </a>
           <a
-            className="text-link header-instagram"
-            href="https://www.instagram.com/twomantournament/"
+            className="header-link header-instagram"
+            href={INSTAGRAM}
             target="_blank"
             rel="noreferrer"
             aria-label="The Two-Man on Instagram"
           >
-            <Icon name="instagram" size={18} /> Instagram
+            <Icon name="instagram" size={17} />
           </a>
           <button
             ref={menuButton}
@@ -208,28 +231,41 @@ function App() {
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
-            <Icon name={menu ? "close" : "menu"} />
+            <Icon name={menu ? "close" : "menu"} size={20} />
           </button>
         </div>
+        {menu && (
+          <nav
+            id="more-navigation"
+            className="more-nav"
+            aria-label="More navigation"
+          >
+            {[
+              ["/history", "Season history"],
+              ["/champions", "Champions"],
+              ["/records", "All-time records"],
+              ...(offseason ? [] : [["/earnings", "The purse"]]),
+              ["/rules", "Format & rules"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} onClick={() => setMenu(false)}>
+                {label}
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
+            <a href={RULES_JUDGE_URL} target="_blank" rel="noreferrer">
+              AI rules judge
+              <span className="sr-only"> (opens in a new tab)</span>
+              <Icon name="ai" size={16} />
+            </a>
+            <a href={INSTAGRAM} target="_blank" rel="noreferrer">
+              Instagram
+              <span className="sr-only"> (opens in a new tab)</span>
+              <Icon name="instagram" size={16} />
+            </a>
+          </nav>
+        )}
       </header>
-      {menu && (
-        <nav
-          id="more-navigation"
-          className="more-nav"
-          aria-label="More navigation"
-        >
-          {[
-            ["/history", "Season history"],
-            ...(offseason ? [] : [["/earnings", "The purse"]]),
-            ["/rules", "Format & rules"],
-          ].map(([href, label]) => (
-            <Link key={href} href={href} onClick={() => setMenu(false)}>
-              {label}
-              <Icon name="arrow" />
-            </Link>
-          ))}
-        </nav>
-      )}
+
       <main
         id="main"
         className={path === "/review" ? "main commissioner-main" : "main"}
@@ -303,43 +339,20 @@ function App() {
       </main>
       <footer className="footer">
         <Link className="footer-brand" href="/">
-          THE TWO-MAN
+          The Two-Man <small>Est. 2026</small>
         </Link>
         <nav aria-label="Footer">
           <Link href="/rules">Format & rules</Link>
-          <a
-            href="https://www.instagram.com/twomantournament/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name="instagram" size={18} /> Instagram
+          <Link href="/records">Record book</Link>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer">
+            Instagram
           </a>
         </nav>
       </footer>
-      <nav
-        className={offseason ? "mobile-nav offseason-nav" : "mobile-nav"}
-        aria-label="Mobile navigation"
-      >
+      <nav className="mobile-nav" aria-label="Mobile navigation">
         {nav.map(([href, label, icon]) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={
-              (
-                href === "/"
-                  ? path === "/"
-                  : href === "/history" && offseason
-                    ? path === "/history" ||
-                      path.startsWith("/records") ||
-                      path.startsWith("/players") ||
-                      path === "/champions"
-                    : path.startsWith(href)
-              )
-                ? "page"
-                : undefined
-            }
-          >
-            <Icon name={icon} />
+          <Link key={href} href={href} aria-current={current(href)}>
+            <Icon name={icon} size={21} />
             <span>{label}</span>
           </Link>
         ))}
@@ -350,6 +363,12 @@ function App() {
     </>
   );
 }
+const roundName = (round: string) =>
+  round === "final"
+    ? "Championship"
+    : round === "semis"
+      ? "Semifinals"
+      : "Quarterfinals";
 function Home() {
   const { matches } = usePreview();
   const [limit, setLimit] = useState(4);
@@ -362,34 +381,106 @@ function Home() {
     (n) => !n.winner && n.slots.every((s) => s.id),
   );
   const nextRound = upcomingPlayoffs[0]?.round;
+  const final = record.games.find((g) => g.id === "final");
+  const race = qualificationField(matches, publication.seeds);
+  const tied = new Set(race.ties.flat().map((r) => r.team.id));
   return (
     <div className="feed-home">
-      <header className="clubhouse-heading">
-        <div>
-          <h1>The Two-Man</h1>
-        </div>
-        <div className="clubhouse-mark" aria-hidden="true">
-          <Mark />
-        </div>
-      </header>
-      <div className="clubhouse-progress">
-        <p>
-          <strong>
-            {regularCount} of {matches.length}
-          </strong>{" "}
-          regular-season matches final
-        </p>
-        <progress
-          value={regularCount}
-          max={matches.length || 1}
-          aria-label="Regular-season matches completed"
-        />
-        <Link href="/standings?view=qualification">
-          Playoff picture <Icon name="arrow" size={16} />
-        </Link>
-      </div>
+      <section className="home-band" aria-labelledby="home-title">
+        <h1 id="home-title" className="band-title">
+          The Two-Man
+        </h1>
+        <p className="band-kicker">Season 2 · 2027</p>
+        {record.champion && final ? (
+          <>
+            <h2 className="band-headline">
+              {nameOf(record.champion)}
+              <span className="sr-only"> · </span>
+              <span className="band-sub">Season 2 champions</span>
+            </h2>
+            <p className="band-line">
+              Defeated {nameOf(record.runnerUp!)} · <b>{final.score}</b> in the
+              final
+            </p>
+            <div className="band-links">
+              <Link href="/playoffs/final">
+                Championship result <Icon name="arrow" size={15} />
+              </Link>
+              <Link href="/earnings">
+                Final awards <Icon name="arrow" size={15} />
+              </Link>
+            </div>
+          </>
+        ) : nextRound ? (
+          <>
+            <h2 className="band-headline">
+              {roundName(nextRound)}
+              <span className="sr-only"> · </span>
+              <span className="band-sub">Next up in the playoffs</span>
+            </h2>
+            <ul className="band-pairings">
+              {upcomingPlayoffs.map((m) => (
+                <li key={m.id}>
+                  <Link href={`/bracket?round=${m.round}#bracket-${m.id}`}>
+                    <span>{m.label}</span>
+                    <b>{m.slots[0].label}</b>
+                    <i>vs</i>
+                    <b>{m.slots[1].label}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="band-links">
+              <Link href={`/bracket?round=${nextRound}`}>
+                See the pairings <Icon name="arrow" size={15} />
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="band-headline">
+              {regularCount ? "Regular season" : "Ready for the first round"}
+            </h2>
+            {!regularCount && (
+              <p className="band-line">
+                Coordinate with your opponents in the group text. Season 2 dates
+                and format are not yet confirmed.
+              </p>
+            )}
+            <div className="band-progress">
+              <p>
+                <strong>
+                  {regularCount} of {matches.length}
+                </strong>{" "}
+                regular-season matches final
+              </p>
+              <progress
+                value={regularCount}
+                max={matches.length || 1}
+                aria-label="Regular-season matches completed"
+              />
+            </div>
+            <div className="band-links">
+              {regularCount ? (
+                <Link href="/standings?view=qualification">
+                  Playoff picture <Icon name="arrow" size={15} />
+                </Link>
+              ) : (
+                <>
+                  <Link href="/matches?filter=upcoming">
+                    Find your fixtures <Icon name="arrow" size={15} />
+                  </Link>
+                  <Link href="/rules#strokes">
+                    Before you tee off <Icon name="arrow" size={15} />
+                  </Link>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </section>
       <label className="team-finder">
-        Find your team
+        <span>Find your team</span>
         <select
           defaultValue=""
           onChange={(e) => {
@@ -407,119 +498,24 @@ function Home() {
           ))}
         </select>
       </label>
-      {record.champion ? (
-        <section className="notice season-moment">
-          <Icon name="cup" />
-          <div>
-            <h2>{nameOf(record.champion)} · Season 2 champions</h2>
-            <p>{record.games.find((g) => g.id === "final")?.score} · Final</p>
-            <Link href="/playoffs/final">View championship result</Link> ·{" "}
-            <Link href="/earnings">Final awards</Link>
-          </div>
-        </section>
-      ) : nextRound ? (
-        <section className="notice season-moment">
-          <Icon name="cup" />
-          <div>
-            <h2>
-              {nextRound === "final"
-                ? "Championship"
-                : nextRound === "semis"
-                  ? "Semifinals"
-                  : "Quarterfinals"}{" "}
-              · Next up
-            </h2>
-            <Link href={`/bracket?round=${nextRound}`}>See the pairings</Link>
-          </div>
-        </section>
-      ) : !regularCount ? (
-        <section className="notice season-moment">
-          <Icon name="calendar" />
-          <div>
-            <h2>Ready for the first round</h2>
-            <p>
-              Coordinate with your opponents in the group text. Season 2 dates
-              and format are not yet confirmed.
-            </p>
-            <Link href="/matches?filter=upcoming">Find your fixtures</Link> ·{" "}
-            <Link href="/rules#strokes">Before you tee off</Link>
-          </div>
-        </section>
-      ) : null}
-      <nav className="feed-shortcuts" aria-label="Season shortcuts">
-        <Link href="/standings">
-          Standings <Icon name="arrow" size={14} />
-        </Link>
-        <Link href="/bracket">
-          Bracket <Icon name="arrow" size={14} />
-        </Link>
-        <Link href={record.complete ? "/earnings" : "/matches?filter=upcoming"}>
-          {record.complete ? "Final awards" : "Upcoming matches"}{" "}
-          <Icon name="arrow" size={14} />
-        </Link>
-      </nav>
       <div
         className={`clubhouse-columns${!regularCount ? " before-first-result" : ""}`}
       >
         <section className="clubhouse-results" aria-label="Recent results">
           <SectionTitle
-            title="Recent results"
+            title="Latest results"
             href="/matches?filter=official"
             label="All results"
           />
           <ol className="activity-timeline">
-            {official.slice(0, limit).map((m) => {
-              return (
-                <li key={m.id}>
-                  <div className="feed-meta">
-                    <time dateTime={m.date}>{dateLabel(m.date)}</time>
-                    <span>Final</span>
-                  </div>
-                  <div className="feed-scoreboard">
-                    <div className="feed-score-label">
-                      <span>{m.round}</span>
-                      <span>
-                        {m.phase === "regular" ? "Hole points" : "Match play"}
-                      </span>
-                    </div>
-                    <Link
-                      className={`feed-result${m.phase === "playoffs" ? " playoff-feed-result" : ""}`}
-                      href={m.href}
-                    >
-                      {[
-                        { id: m.a, points: m.points?.[0] },
-                        { id: m.b, points: m.points?.[1] },
-                      ].map(({ id, points }) => (
-                        <span
-                          key={id}
-                          className={
-                            m.winner === id ? "feed-winner" : undefined
-                          }
-                        >
-                          <span className="feed-team">
-                            {nameOf(id)}
-                            {m.winner === id && <small>Won</small>}
-                          </span>
-                          <b>
-                            <span className="sr-only">
-                              {m.phase === "regular"
-                                ? "Hole points: "
-                                : "Match result: "}
-                            </span>
-                            {points ?? (m.winner === id ? m.score : "—")}
-                          </b>
-                        </span>
-                      ))}
-                    </Link>
-                  </div>
-                  <p className="feed-detail">{m.course}</p>
-                  <Link className="text-link" href={m.href}>
-                    {m.phase === "regular" ? "Scorecard" : "View result"}{" "}
-                    <Icon name="arrow" size={14} />
-                  </Link>
-                </li>
-              );
-            })}
+            {official.slice(0, limit).map((m) => (
+              <li key={m.id}>
+                <ResultRow
+                  game={resultLine(record, m)}
+                  className="feed-result"
+                />
+              </li>
+            ))}
           </ol>
           {!official.length && (
             <p className="clubhouse-note">
@@ -536,48 +532,68 @@ function Home() {
           )}
         </section>
         <aside className="clubhouse-aside" aria-label="Around the tournament">
-          {(pending.length > 0 || upcomingPlayoffs.length > 0) && (
+          {!nextRound && !record.complete && race.field.length > 0 && (
+            <section aria-labelledby="race-heading">
+              <SectionTitle
+                id="race-heading"
+                title={
+                  publication.seeds.length ? "Playoff field" : "Playoff race"
+                }
+                href="/standings?view=qualification"
+                label="Playoff picture"
+              />
+              <ol className="race-list">
+                {race.field.map((row) => (
+                  <li key={row.team.id}>
+                    <span className="race-seed">
+                      {tied.has(row.team.id) ? `T${row.seed}` : row.seed}
+                      {tied.has(row.team.id) && (
+                        <span className="sr-only"> (tied)</span>
+                      )}
+                    </span>
+                    <Link href={`/teams/${row.team.id}`}>
+                      {nameOf(row.team.id)}
+                    </Link>
+                    <span className="race-route">
+                      {row.route === "Pod winner"
+                        ? `Pod ${row.team.pod}`
+                        : "Wild card"}
+                    </span>
+                    <span className="race-record">
+                      {row.won}–{row.lost}–{row.tied}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {!publication.seeds.length && (
+                <p className="field-help">
+                  If the season ended today. Pod leaders take seeds 1–6.
+                  {tied.size > 0 &&
+                    " T marks teams level on every recorded tiebreaker; their order is not decided."}
+                </p>
+              )}
+            </section>
+          )}
+          {pending.length > 0 && (
             <section aria-label="Matches still to play">
               <SectionTitle
                 title="Still to play"
                 href="/matches?filter=upcoming"
                 label="Fixtures"
               />
-              <p className="clubhouse-note">
-                {pending.length
-                  ? `${pending.length} matches awaiting a final result.`
-                  : `${upcomingPlayoffs.length} playoff matches ready to play.`}
-              </p>
               <div className="clubhouse-fixtures">
                 {pending.slice(0, 3).map((m) => (
                   <MatchRow key={m.id} match={m} />
                 ))}
-                {upcomingPlayoffs.map((m) => (
-                  <PlayoffPairing key={m.id} match={m} />
-                ))}
               </div>
               {pending.length > 3 && (
                 <Link className="text-link" href="/matches?filter=upcoming">
-                  View all {pending.length} remaining matches{" "}
-                  <Icon name="arrow" size={16} />
+                  All {pending.length} remaining matches{" "}
+                  <Icon name="arrow" size={15} />
                 </Link>
               )}
             </section>
           )}
-          <section className="clubhouse-rules">
-            <h2>On the course</h2>
-            <Link className="text-link" href="/rules">
-              Tournament format & rules <Icon name="arrow" size={16} />
-            </Link>
-            <a
-              className="text-link"
-              href={RULES_JUDGE_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="ai" size={18} /> AI rules judge
-            </a>
-          </section>
         </aside>
       </div>
     </div>
@@ -632,23 +648,8 @@ function Matches() {
   };
   return (
     <>
-      <PageHeading eyebrow="The fixtures" title="Matches & results" />
-      <div className="toolbar">
-        <nav className="tabs" aria-label="Match status">
-          {[
-            ["all", "All matches"],
-            ["upcoming", "Pre-match"],
-            ["official", "Completed"],
-          ].map(([v, l]) => (
-            <Link
-              key={v}
-              href={`/matches?filter=${v}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
-              aria-current={filter === v ? "page" : undefined}
-            >
-              {l}
-            </Link>
-          ))}
-        </nav>
+      <PageHeading eyebrow="Season 2 · 2027" title="Matches" />
+      <div className="list-controls">
         <div className="search">
           <Icon name="search" size={18} />
           <label className="sr-only" htmlFor="match-search">
@@ -659,6 +660,7 @@ function Matches() {
             value={search}
             onChange={(e) => update("q", e.target.value)}
             placeholder="Find a team or course"
+            autoComplete="off"
           />
           {search && (
             <button
@@ -672,27 +674,47 @@ function Matches() {
             </button>
           )}
         </div>
+        <nav className="segmented" aria-label="Match status">
+          {[
+            ["all", "All"],
+            ["upcoming", "Pre-match"],
+            ["official", "Completed"],
+          ].map(([v, l]) => (
+            <Link
+              key={v}
+              href={`/matches?filter=${v}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
+              aria-current={filter === v ? "page" : undefined}
+            >
+              {l}
+            </Link>
+          ))}
+        </nav>
       </div>
       <p className="result-count">
         {count} of{" "}
         {matches.length + publication.games.length + playoffFixtures.length}{" "}
-        matches · Regular season & playoffs
+        matches
       </p>
-      {games.length > 0 && (
-        <GameList season={record} games={games} from="matches" />
+      {(pending.length > 0 || upcoming.length > 0) && (
+        <section className="list-group" aria-label="Still to play">
+          <h2 className="group-heading">Still to play</h2>
+          <div className="match-grid">
+            {upcoming.map((m) => (
+              <PlayoffPairing key={m.id} match={m} />
+            ))}
+            {pending.map((m) => (
+              <MatchRow
+                key={m.id}
+                match={m}
+                href={`/matches/${m.id}?${returnQuery}`}
+              />
+            ))}
+          </div>
+        </section>
       )}
-      <div className="match-grid">
-        {pending.map((m) => (
-          <MatchRow
-            key={m.id}
-            match={m}
-            href={`/matches/${m.id}?${returnQuery}`}
-          />
-        ))}
-        {upcoming.map((m) => (
-          <PlayoffPairing key={m.id} match={m} />
-        ))}
-      </div>
+      {games.length > 0 && (
+        <GameList season={record} games={games} from="matches" grouped />
+      )}
       {count === 0 && (
         <Empty title="No matches found">
           <p>Try a different team name or clear the filter.</p>
@@ -715,30 +737,28 @@ function Standings() {
   const query = useQuery();
   const view = query.get("view") ?? "pods";
   const rows = standings(matches);
+  const official = matches.filter((m) => m.status === "official").length;
   return (
     <>
-      <PageHeading eyebrow="The regular season" title="Standings" />
-      <div className="toolbar">
-        <nav className="tabs" aria-label="Standings views">
-          {[
-            ["pods", "By pod"],
-            ["field", "Full field"],
-            ["qualification", "Playoff picture"],
-          ].map(([v, l]) => (
-            <Link
-              key={v}
-              href={`/standings?view=${v}`}
-              aria-current={view === v ? "page" : undefined}
-            >
-              {l}
-            </Link>
-          ))}
-        </nav>
-        <span className="muted">
-          {matches.filter((m) => m.status === "official").length} / 18 matches
-          official
-        </span>
-      </div>
+      <PageHeading
+        eyebrow={`Season 2 · ${official} of ${matches.length} matches final`}
+        title="Standings"
+      />
+      <nav className="tabs" aria-label="Standings views">
+        {[
+          ["pods", "By pod"],
+          ["field", "Full field"],
+          ["qualification", "Playoff picture"],
+        ].map(([v, l]) => (
+          <Link
+            key={v}
+            href={`/standings?view=${v}`}
+            aria-current={view === v ? "page" : undefined}
+          >
+            {l}
+          </Link>
+        ))}
+      </nav>
       {view === "qualification" ? (
         <PlayoffPicture matches={matches} />
       ) : view === "field" ? (
@@ -750,42 +770,38 @@ function Standings() {
             return (
               <section className="pod-panel" key={pod}>
                 <div className="pod-heading">
-                  <h2>
-                    <span>Regular season</span>Pod {pod}
-                  </h2>
-                  {winner ? (
-                    <Badge status="Complete" />
-                  ) : (
-                    <span className="muted">In play</span>
-                  )}
+                  <h2>Pod {pod}</h2>
+                  <span>{winner ? "Final" : "In play"}</span>
                 </div>
                 <StandingsTable
                   rows={rows.filter((r) => r.team.pod === pod)}
                   label={`Pod ${pod}`}
+                  clinched={winner}
                 />
-                <div className="pod-foot">
+                <p className="pod-foot">
                   {winner ? (
                     <>
-                      <Icon name="cup" size={15} />
-                      {nameOf(winner)} · {money(season.podAward)} earned
+                      <Icon name="cup" size={14} />
+                      {nameOf(winner)} win the pod · {money(season.podAward)}{" "}
+                      earned
                     </>
                   ) : (
                     <>Winner earns a playoff place + {money(season.podAward)}</>
                   )}
-                </div>
+                </p>
               </section>
             );
           })}
         </div>
       )}
-      <div className="fine-note">
-        <strong>How teams are ranked</strong>
+      <details className="fine-note">
+        <summary>How teams are ranked</summary>
         <p>
           Match record → hole points → holes won → cumulative net better-ball.
           Any remaining tie needs a recorded commissioner decision. Award
           amounts are illustrative.
         </p>
-      </div>
+      </details>
     </>
   );
 }
@@ -808,18 +824,22 @@ function TeamDetail({ id }: { id: string }) {
   const upcoming = bracketMatches(publication.seeds, publication.games).filter(
     (n) => !n.winner && n.slots.some((s) => s.id === id),
   );
+  const pending = matches.filter(
+    (m) => m.status !== "official" && (m.a === id || m.b === id),
+  );
   const lastPlayoff = games.find((g) => g.phase === "playoffs");
+  const seed = publication.seeds.indexOf(id);
   const finish =
     record.champion === id
       ? "Season 2 champions"
       : record.runnerUp === id
         ? "Season 2 runners-up"
         : lastPlayoff && lastPlayoff.winner !== id
-          ? `Finished in the ${lastPlayoff.round.toLowerCase()}`
+          ? `Out in the ${lastPlayoff.round.toLowerCase()}`
           : upcoming.length
-            ? "Still in the playoffs"
-            : publication.seeds.length && !publication.seeds.includes(id)
-              ? "Regular season complete · Did not qualify"
+            ? "Still alive in the playoffs"
+            : publication.seeds.length && seed < 0
+              ? "Did not qualify for the playoffs"
               : null;
   return (
     <>
@@ -828,24 +848,22 @@ function TeamDetail({ id }: { id: string }) {
         The field
       </Link>
       <section className="team-hero">
-        <TeamAvatar id={id} size="large" />
         <div>
-          <p className="eyebrow">Pod {t.pod} · Season 02</p>
+          <p className="eyebrow">
+            Pod {t.pod} · Season 2{seed >= 0 ? ` · Seed ${seed + 1}` : ""}
+          </p>
           <h1>
-            {t.names[0]}
-            <br />
-            <span>& {t.names[1]}</span>
+            {t.names[0]} <span>& {t.names[1]}</span>
           </h1>
-
           <Link className="text-link" href={`/records/teams/${id}`}>
-            View career & past seasons <Icon name="arrow" size={16} />
+            View career & past seasons <Icon name="arrow" size={15} />
           </Link>
         </div>
         <div className="team-record">
           <strong>
             {row.won}–{row.lost}–{row.tied}
           </strong>
-          <span>Regular-season record</span>
+          <span>Regular season</span>
         </div>
       </section>
       <div className="season-stats">
@@ -858,50 +876,50 @@ function TeamDetail({ id }: { id: string }) {
           <strong>{row.holesWon}</strong>
         </div>
         <div>
-          <span className="eyebrow">Cards official</span>
+          <span className="eyebrow">Played</span>
           <strong>
             {row.played}
-            <small> / 2</small>
+            <small>/2</small>
           </strong>
         </div>
         <Link href="/earnings">
           <span className="eyebrow">Earned · sample awards</span>
-          <strong>
-            {money(earned)}
-            <Icon name="arrow" />
-          </strong>
+          <strong>{money(earned)}</strong>
         </Link>
       </div>
       {finish && (
-        <div className="notice">
+        <div className="notice status-line">
           <Icon name="cup" />
-          <div>
-            <strong>{finish}</strong>
-            <p>
-              <Link href={`/bracket?team=${id}`}>Follow the playoff path</Link>
-            </p>
-          </div>
+          <p>
+            <strong>{finish}</strong>{" "}
+            <Link href={`/bracket?team=${id}`}>Follow the playoff path</Link>
+          </p>
         </div>
       )}
-      <section className="section">
-        <SectionTitle title="The matches" />
-        {upcoming.map((m) => (
-          <PlayoffPairing key={m.id} match={m} />
-        ))}
-        <div className="match-grid">
-          {matches
-            .filter(
-              (m) => m.status !== "official" && (m.a === id || m.b === id),
-            )
-            .map((m) => (
+      {(upcoming.length > 0 || pending.length > 0) && (
+        <section className="section">
+          <SectionTitle title="Up next" />
+          <div className="match-grid">
+            {upcoming.map((m) => (
+              <PlayoffPairing key={m.id} match={m} />
+            ))}
+            {pending.map((m) => (
               <MatchRow
                 key={m.id}
                 match={m}
                 href={`/matches/${m.id}?from=team&team=${id}`}
               />
             ))}
-        </div>
-        <GameList season={record} games={games} from="team" team={id} />
+          </div>
+        </section>
+      )}
+      <section className="section">
+        <SectionTitle title="Results" />
+        {games.length ? (
+          <GameList season={record} games={games} from="team" team={id} />
+        ) : (
+          <p className="clubhouse-note">No official results yet.</p>
+        )}
       </section>
       {awards.length > 0 && (
         <section className="notice">
@@ -928,30 +946,31 @@ function Bracket() {
   const params = useQuery();
   const scenario = params.get("scenario") === "final";
   const seeds = qualified(matches);
+  if (scenario)
+    return (
+      <>
+        <PageHeading eyebrow="Official 2026 archive" title="Bracket" />
+        <p className="bracket-intro">
+          Preserved Season 1 results, separate from the sample current season.
+        </p>
+        <ConnectedBracket
+          seedIds={[]}
+          games={archive2026.games}
+          baseHref="/bracket?scenario=final"
+          label="2026 sample archive"
+        />
+      </>
+    );
   return (
     <>
-      <PageHeading eyebrow="The knockout rounds" title="Bracket" />
-      {scenario ? (
-        <div className="notice">
-          <Icon name="image" />
-          <div>
-            <strong>Official 2026 archive</strong>
-            <p>
-              Preserved Season 1 results, separate from the sample current
-              season.
-            </p>
-          </div>
-        </div>
-      ) : (
-        !publication.seeds.length &&
-        !seeds.length && (
-          <p className="bracket-intro">
-            Seeds are confirmed after regular-season play.{" "}
-            <Link href="/standings?view=qualification">
-              See the playoff picture <Icon name="arrow" size={16} />
-            </Link>
-          </p>
-        )
+      <PageHeading eyebrow="Season 2 · Playoffs" title="Bracket" />
+      {!publication.seeds.length && !seeds.length && (
+        <p className="bracket-intro">
+          Seeds are confirmed after regular-season play.{" "}
+          <Link href="/standings?view=qualification">
+            See the playoff picture <Icon name="arrow" size={15} />
+          </Link>
+        </p>
       )}
       <ConnectedBracket
         seedIds={
@@ -959,9 +978,9 @@ function Bracket() {
             ? publication.seeds
             : seeds.map((r) => r.team.id)
         }
-        games={scenario ? archive2026.games : publication.games}
-        baseHref={scenario ? "/bracket?scenario=final" : "/bracket"}
-        label={scenario ? "2026 sample archive" : "Current season"}
+        games={publication.games}
+        baseHref="/bracket"
+        label="Current season"
       />
     </>
   );
@@ -978,7 +997,7 @@ function Earnings() {
     .sort((a, b) => (b.earned ?? 0) - (a.earned ?? 0));
   return (
     <div className="earnings-page">
-      <PageHeading eyebrow="2027 season" title="Prize money" />
+      <PageHeading eyebrow="Season 2 · Sample amounts" title="The purse" />
       <div className="earnings-disclosure">
         <strong>Proposed amounts for this preview</strong>
         <p>
@@ -1121,9 +1140,8 @@ function Rules() {
   return (
     <>
       <PageHeading
-        eyebrow="The way we play"
+        eyebrow="Season 2 · Format to be confirmed"
         title="Rules"
-        description="Season 2 tournament rules. Format to be confirmed."
         action={
           <a
             className="text-link"
@@ -1214,7 +1232,7 @@ function PlayoffPairing({ match: m }: { match: BracketMatch }) {
         <span>vs</span>
         <strong>{m.slots[1].label}</strong>
       </span>
-      <Icon name="arrow" size={16} />
+      <Icon name="chevron" size={16} />
     </Link>
   );
 }
@@ -1240,47 +1258,45 @@ function PlayoffDetail({ id }: { id: string }) {
         <Icon name="back" size={16} />
         {params.has("from") ? back.label : "Back to bracket"}
       </Link>
-      <div className="match-detail-kicker">
-        <span className="eyebrow">{game.round}</span>
-        <Badge status="official" />
-      </div>
-      <section className="match-hero playoff-result">
-        <div>
-          <TeamAvatar id={game.a} size="large" />
-          <h1>{nameOf(game.a)}</h1>
-        </div>
-        <div className="big-score">
-          <strong>{game.score}</strong>
-          <small>{nameOf(game.winner!)} win</small>
-        </div>
-        <div>
-          <TeamAvatar id={game.b} size="large" />
-          <h2>{nameOf(game.b)}</h2>
-        </div>
-      </section>
-      <div className="match-location">
+      <PageHeading
+        eyebrow={`Season 2 · ${dateLabel(game.date)} · ${game.course}`}
+        title={
+          <>
+            {game.round === "Final" ? "Championship" : game.round}
+            <span className="sr-only">
+              : {nameOf(game.a)} vs {nameOf(game.b)}
+            </span>
+          </>
+        }
+      />
+      <MatchBoard
+        className="playoff-result"
+        names={[nameOf(game.a), nameOf(game.b)]}
+        hrefs={[`/teams/${game.a}`, `/teams/${game.b}`]}
+        winner={game.winner === game.a ? 0 : game.winner === game.b ? 1 : null}
+        score={game.score}
+        caption="Match play · Final"
+        ribbon={game.next ? undefined : "Season 2 champions"}
+      />
+      <p className="match-location">
         <span>
-          <Icon name="flag" />
+          <Icon name="flag" size={16} />
           {game.course}
         </span>
         <span>
-          <Icon name="calendar" />
+          <Icon name="calendar" size={16} />
           {dateLabel(game.date)}
         </span>
-      </div>
-      <section className="notice">
+      </p>
+      <section className="notice status-line">
         <Icon name="cup" />
-        <div>
-          <h2>
-            {game.next
-              ? `${nameOf(game.winner!)} advance`
-              : `${nameOf(game.winner!)} · Season 2 champions`}
-          </h2>
+        <p>
           {next ? (
             <>
-              <p>
-                Next: {next.label} · vs {opponent?.label}
-              </p>
+              <strong>
+                {nameOf(game.winner!)} advance to the {next.label}
+              </strong>{" "}
+              vs {opponent?.label}.{" "}
               <Link
                 href={`/bracket?round=${next.round}&team=${game.winner}#bracket-${next.id}`}
               >
@@ -1289,14 +1305,14 @@ function PlayoffDetail({ id }: { id: string }) {
             </>
           ) : (
             <>
-              <p>Final match-play result · {game.score}</p>
+              <strong>{nameOf(game.winner!)} · Season 2 champions</strong>{" "}
               <Link href="/earnings">View final awards</Link>
             </>
           )}
-        </div>
+        </p>
       </section>
       <p className="fine-note">
-        Playoffs use the final match-play result.{" "}
+        Playoffs report the final match-play result only.{" "}
         <Link href="/rules#playoff-result">Playoff reporting rules</Link>
       </p>
     </>
