@@ -2398,7 +2398,7 @@ summary {
 .archive-table th,
 .archive-table td {
   text-align: left;
-  padding: 16px 14px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
@@ -2433,10 +2433,10 @@ summary {
 }
 .archive-table small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
-  margin-top: 6px;
+  margin-top: 4px;
 }
 .archive-section-heading {
   font-size: 22px;
@@ -2730,7 +2730,7 @@ summary {
   }
   .archive-table th,
   .archive-table td {
-    padding: 15px 10px;
+    padding: 12px 10px;
     font-size: 12px;
   }
   .archive-nav {
@@ -4861,8 +4861,9 @@ main :where(a, button, input, select, textarea, summary) {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 24px 16px;
+  padding: 16px;
   font-weight: 600;
+  min-height: 64px;
 }
 .history-season-links a + a {
   border-left: 1px solid var(--line);
@@ -4895,7 +4896,8 @@ main :where(a, button, input, select, textarea, summary) {
     grid-template-columns: 1fr;
   }
   .history-season-links a {
-    padding: 20px 0;
+    min-height: 56px;
+    padding: 14px 0;
   }
   .history-season-links a + a {
     border-left: 0;
@@ -4910,11 +4912,11 @@ main :where(a, button, input, select, textarea, summary) {
 .offseason-champions {
   display: grid;
   grid-template-columns: 240px 1fr;
-  gap: 40px;
+  gap: 32px;
   border-top: 4px solid var(--brass);
   background: var(--pine);
   color: var(--paper);
-  padding: 48px;
+  padding: 40px;
 }
 .offseason-year {
   display: flex;
@@ -4937,7 +4939,7 @@ main :where(a, button, input, select, textarea, summary) {
 .offseason-champions h2 {
   font-size: clamp(30px, 4vw, 52px);
   line-height: 1.12;
-  margin: 12px 0 20px;
+  margin: 8px 0 12px;
 }
 .offseason-final-score {
   display: flex;
@@ -4949,20 +4951,25 @@ main :where(a, button, input, select, textarea, summary) {
   padding-top: 18px;
 }
 .offseason-final-score span {
-  font-size: 13px;
+  font-size: 14px;
 }
 .offseason-final-score strong {
   font: 42px var(--display);
   white-space: nowrap;
 }
 .offseason-champions .text-link {
-  margin-top: 28px;
+  margin-top: 20px;
+}
+.offseason-home .text-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 .offseason-next {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 32px;
-  padding: 48px 0 32px;
+  padding: 36px 0 20px;
 }
 .offseason-next h2 {
   font-size: 28px;
@@ -4971,7 +4978,7 @@ main :where(a, button, input, select, textarea, summary) {
 .offseason-next > p {
   color: var(--muted);
   max-width: 400px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 .offseason-rules-note {
   max-width: 760px;
@@ -5022,8 +5029,8 @@ main :where(a, button, input, select, textarea, summary) {
   }
   .offseason-champions {
     grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 28px 24px;
+    gap: 20px;
+    padding: 24px 20px;
   }
   .offseason-year {
     flex-direction: row;
@@ -5118,4 +5125,55 @@ main :where(a, button, input, select, textarea, summary) {
   font-size: 20px;
   padding: 8px;
   text-align: center;
+}
+
+.offseason-home .clubhouse-heading {
+  padding-bottom: 24px;
+}
+
+.offseason-home .clubhouse-heading h1 {
+  margin: 8px 0 0;
+}
+
+.offseason-home .clubhouse-mark {
+  flex-basis: 180px;
+}
+
+.history-season-links a:hover {
+  background: var(--mist);
+}
+
+.archive-table thead th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.archive-table tbody tr:hover {
+  background: var(--mist);
+}
+
+@media (max-width: 760px) {
+  .offseason-home .clubhouse-heading h1 {
+    font-size: clamp(44px, 13vw, 60px);
+  }
+  .archive-table tbody tr:not(:hover):nth-child(odd) {
+    background: var(--paper);
+  }
+  .archive-table:not(.record-table) th:first-child,
+  .record-table th:nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .archive-table tbody th {
+    background: inherit;
+  }
+}
+@media (max-width: 600px) {
+  .offseason-final-score strong {
+    font-size: 34px;
+  }
+  .offseason-next {
+    padding: 28px 0 12px;
+  }
 }

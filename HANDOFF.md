@@ -1,12 +1,11 @@
 # Handoff
 
-Read this first. Rewrite it before you stop; keep it under 20 lines.
-
-- **Goal:** Get the site ready for Season 2 (April to Oct 31, 2027).
-- **Last agent:** Claude Duet, Dec 11, 2026
-- **Done:** Added this handoff file and the switching-agents rules in `AGENTS.md`.
-  Season 2 dates went live with PR #29 (Dec 5).
-- **Next:** Wait for Jason's Season 2 decisions before more site changes.
-- **Open questions:** Show the $200 buy-in on the homepage? Round deadlines,
-  payouts, tiebreak and the final roster are still open.
-- **Notion ticket:** "Collect the remaining Season 2 launch decisions" in Personal Agent Lab.
+- Goal: Keep the offseason site usable while signups determine Season 2.
+- Last agent: Codex with Claude Code, Dec 12, 2026. Offseason UI release.
+- Done: Claude refined home spacing, touch targets and archive tables.
+  Codex integrated the CSS and pinned names on opaque backgrounds.
+- Verified: Production build, archive hash, 34 offseason browser tests and layout
+  checks at 320, 390, 768 and 1440px passed.
+- Next: Test the final field separately after signups close.
+- Open: field, qualification, deadlines, payouts, ties and fee visibility.
+- Ticket: Collect the remaining Season 2 launch decisions in Personal Agent Lab.
