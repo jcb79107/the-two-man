@@ -784,18 +784,14 @@ label {
 .status-tag {
   display: inline-block;
   margin-left: 8px;
-  padding: 1px 6px;
-  background: var(--lime);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   color: var(--pine);
-  vertical-align: 2px;
   white-space: nowrap;
 }
 .status-tag.champion-tag,
 .champion-tag {
-  background: var(--brass);
-  color: var(--paper);
+  color: var(--brass);
 }
 
 /* ---------- The band: the pine board for the big moment ---------- */
@@ -1161,7 +1157,7 @@ label {
   grid-area: meta;
   gap: 10px;
   margin-bottom: 4px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 .game-meta span + span::before {
@@ -1225,6 +1221,16 @@ label {
   color: var(--pine);
   white-space: nowrap;
 }
+.archive-result-footer strong.score-note {
+  max-width: 6.5em;
+  font-family: var(--body);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: normal;
+}
 .match-grid {
   display: grid;
 }
@@ -1239,7 +1245,7 @@ label {
 }
 .match-row .eyebrow {
   grid-column: 1;
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .match-row > svg {
   grid-column: 2;
@@ -1300,16 +1306,16 @@ label {
 }
 .pod-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 12px;
-  background: var(--pine);
-  color: var(--paper);
+  padding: 0 0 6px;
+  border-bottom: 2px solid var(--pine);
+  color: var(--pine);
 }
 .pod-heading h2 {
   font-family: var(--display);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1319,7 +1325,7 @@ label {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lime);
+  color: var(--muted);
 }
 .pod-foot {
   display: flex;
@@ -1330,6 +1336,7 @@ label {
   color: var(--muted);
 }
 .table-scroll {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   background: var(--paper);
@@ -1484,6 +1491,7 @@ tr.clinched th {
   font-weight: 700;
 }
 .tournament-scroll {
+  position: relative;
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 var(--gutter) 16px;
   overflow-x: auto;
@@ -1498,14 +1506,14 @@ tr.clinched th {
   gap: var(--gap);
   width: max-content;
 }
-@media (min-width: 1100px) {
+@media (min-width: 960px) {
   .tournament-scroll {
     margin: 0;
     padding: 0;
     overflow: visible;
   }
   .bracket-tree {
-    --gap: 36px;
+    --gap: clamp(20px, 2.5vw, 36px);
     grid-template-columns: repeat(4, minmax(0, 1fr));
     width: 100%;
   }
@@ -1516,7 +1524,7 @@ tr.clinched th {
   min-width: 0;
   scroll-snap-align: start;
 }
-.bracket-round h3 {
+.bracket-round h2 {
   margin-bottom: 8px;
   padding: 6px 0;
   border-bottom: 2px solid var(--pine);
@@ -1753,27 +1761,71 @@ tr.clinched th {
 .board-name a:hover {
   text-decoration: underline;
 }
-.board-team.loser .board-name {
-  font-weight: 600;
-  color: var(--muted);
+.board-team.winner {
+  padding-left: 12px;
+  box-shadow: inset 4px 0 0 var(--pine);
+}
+.board-team.winner:last-child {
+  padding-right: 12px;
+  padding-left: 0;
+  box-shadow: inset -4px 0 0 var(--pine);
 }
 .board-flag,
 .board-ribbon {
   justify-self: start;
-  padding: 2px 6px;
-  background: var(--pine);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--paper);
+  color: var(--pine);
 }
 .board-team:last-child .board-flag,
 .board-team:last-child .board-ribbon {
   justify-self: end;
 }
 .board-ribbon {
-  background: var(--brass);
+  color: var(--brass-light);
+}
+/* The championship gets the pine board */
+.match-board:has(.board-ribbon) {
+  border: 0;
+  border-top: 4px solid var(--brass);
+  background: var(--pine);
+  color: var(--paper);
+}
+.match-board:has(.board-ribbon) .board-name {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+.match-board:has(.board-ribbon) .board-team.loser .board-name {
+  color: rgb(255 254 249 / 0.72);
+}
+.match-board:has(.board-ribbon) .board-team.winner {
+  box-shadow: inset 4px 0 0 var(--brass-light);
+}
+.match-board:has(.board-ribbon) .board-team.winner:last-child {
+  box-shadow: inset -4px 0 0 var(--brass-light);
+}
+.match-board:has(.board-ribbon) .board-score strong {
+  color: var(--brass-light);
+}
+.match-board:has(.board-ribbon) .board-score small {
+  color: rgb(255 254 249 / 0.7);
+}
+@media (min-width: 640px) {
+  .match-board:has(.board-ribbon) {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .match-board:has(.board-ribbon) .board-name {
+    font-size: 40px;
+  }
+  .match-board:has(.board-ribbon) .board-score strong {
+    font-size: 76px;
+  }
 }
 .board-score {
   display: grid;
@@ -1977,6 +2029,7 @@ tr.clinched th {
   color: var(--muted);
 }
 .score-scroll {
+  position: relative;
   overflow-x: auto;
   border-top: 1px solid var(--rule);
 }
@@ -1998,8 +2051,8 @@ tr.clinched th {
   position: sticky;
   left: 0;
   z-index: 2;
-  width: 132px;
-  min-width: 132px;
+  width: 112px;
+  min-width: 112px;
   padding: 4px 10px;
   border-left: 0;
   background: var(--paper);
@@ -2018,7 +2071,7 @@ tr.clinched th {
   color: var(--paper);
 }
 .score-table thead th:nth-last-child(-n + 2) {
-  width: 52px;
+  width: 64px;
   background: var(--pine-deep);
 }
 .score-table .par-row th,

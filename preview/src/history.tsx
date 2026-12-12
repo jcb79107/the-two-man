@@ -3,6 +3,7 @@ import { useQuery } from "./search-params";
 import Link from "next/link";
 import { useRef } from "react";
 import { offseason } from "./site-mode";
+import { season2 } from "./season2";
 import { useRouter } from "next/navigation";
 import { usePreview } from "./store";
 import { money, dateLabel } from "./data";
@@ -145,10 +146,12 @@ export function HistoryHome({ champions = false }: { champions?: boolean }) {
                 </article>
               );
             })}
-          <section className="next-season">
-            <p className="eyebrow">Season 2 · 2027</p>
-            <p>The next chapter starts in April.</p>
-          </section>
+          {offseason && (
+            <section className="next-season">
+              <p className="eyebrow">Season 2 · 2027</p>
+              <p>Season 2 runs {season2.window}.</p>
+            </section>
+          )}
         </div>
       )}
     </>
@@ -365,17 +368,32 @@ export function SeasonArchive({ year }: { year: number }) {
                               s.entries.find((e) => e.teamId === r.id)?.pod ===
                               pod,
                           )
-                          .map((r, i) => {
+                          .map((r, _i, podRows) => {
                             const route = qualificationRoute(s, r.id);
+                            const key = (x: typeof r) =>
+                              [
+                                x.won + x.tied / 2,
+                                x.points,
+                                x.holesWon,
+                                x.netTotal,
+                              ].join();
+                            const rank =
+                              podRows.findIndex((x) => key(x) === key(r)) + 1;
                             const finish = playoffFinish(s, r.id);
                             return (
                               <tr
                                 key={r.id}
-                                className={route ? "qualified" : "eliminated"}
+                                className={
+                                  route
+                                    ? "qualified"
+                                    : s.complete
+                                      ? "eliminated"
+                                      : undefined
+                                }
                               >
                                 <th scope="row">
                                   <span className="standing-team">
-                                    <span className="rank">{i + 1}</span>
+                                    <span className="rank">{rank}</span>
                                     <span>
                                       <Link href={`/records/teams/${r.id}`}>
                                         {r.name}
@@ -943,19 +961,27 @@ export function CareerProfile({
           <strong>{recordLabel(row)}</strong>
         </div>
         <div>
-          <span className="eyebrow">Win rate</span>
-          <strong>{winRate}</strong>
+          <span className="eyebrow">Matches</span>
+          <strong>{row.played}</strong>
         </div>
-        <div>
-          <span className="eyebrow">Titles</span>
-          <strong>{row.titles}</strong>
-        </div>
-        <div>
-          <span className="eyebrow">
-            {kind === "teams" ? "Team awards" : "Matches"}
-          </span>
-          <strong>{kind === "teams" ? money(row.earned) : row.played}</strong>
-        </div>
+        {row.played > 0 && row.seasons > 1 && (
+          <div>
+            <span className="eyebrow">Win rate</span>
+            <strong>{winRate}</strong>
+          </div>
+        )}
+        {row.titles > 0 && (
+          <div>
+            <span className="eyebrow">Titles</span>
+            <strong>{row.titles}</strong>
+          </div>
+        )}
+        {kind === "teams" && (row.earned ?? 0) > 0 && (
+          <div>
+            <span className="eyebrow">Team awards</span>
+            <strong>{money(row.earned)}</strong>
+          </div>
+        )}
       </div>
       {kind === "players" && (
         <p className="field-help">
@@ -1148,11 +1174,6 @@ export function ArchivedMatch({ year, id }: { year: number; id: string }) {
             </p>
           </div>
         ))}
-      {g.phase === "playoffs" && (
-        <p className="fine-note">
-          Playoff matches record the winning team and final match-play margin.
-        </p>
-      )}
       <nav className="archive-match-links" aria-label="Team records">
         <Link href={`/records/teams/${g.a}`}>
           {names[0]} career <Icon name="arrow" size={15} />

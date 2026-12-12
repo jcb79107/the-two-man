@@ -216,7 +216,7 @@ export function ConnectedBracket({
         >
           <div className="bracket-tree">
             <div className="bracket-round">
-              <h3>Quarterfinals</h3>
+              <h2>Quarterfinals</h2>
               <div className="bracket-col">
                 {quarterPairs.map((pair, i) => (
                   <div className="bracket-pair" key={i}>
@@ -226,19 +226,19 @@ export function ConnectedBracket({
               </div>
             </div>
             <div className="bracket-round">
-              <h3>Semifinals</h3>
+              <h2>Semifinals</h2>
               <div className="bracket-col">
                 <div className="bracket-pair">{semis.map((m) => card(m))}</div>
               </div>
             </div>
             <div className="bracket-round">
-              <h3>Final</h3>
+              <h2>Final</h2>
               <div className="bracket-col">
                 <div className="bracket-single">{card(final)}</div>
               </div>
             </div>
             <div className="bracket-round champion-round">
-              <h3>Champion</h3>
+              <h2>Champion</h2>
               <div className="bracket-col">
                 <div
                   className={`bracket-champion${champion ? " crowned" : ""}`}

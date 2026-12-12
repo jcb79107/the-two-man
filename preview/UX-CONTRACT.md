@@ -19,7 +19,7 @@ History navigation, the record book and career pages are owned by `src/history.t
 
 ## Connected bracket
 
-Full bracket is the default on every screen size: all seven matches are visible in a horizontally scrollable region, with SVG connections and textual feeder labels. Round views use the URL round parameter and preserve archive view=playoffs. Progression links identify and target the next round. Current unresolved fields show seed placeholders; downstream slots show Winner QF/SF labels until official source winners exist. Archived result links remain season-scoped. The bracket is read-only and does not mutate scores or history.
+Full bracket is the default on every screen size: all seven matches sit in four round columns (quarterfinals, semifinals, final, champion) joined by CSS connectors. Phones snap-scroll one column at a time inside the bracket region; wide screens show every column. Unresolved slots carry textual feeder labels. Round views use the URL round parameter and preserve archive view=playoffs. Progression links identify and target the next round. Current unresolved fields show seed placeholders; downstream slots show Winner QF/SF labels until official source winners exist. Archived result links remain season-scoped. The bracket is read-only and does not mutate scores or history.
 
 
 ## Canonical UI Map
@@ -153,3 +153,14 @@ labeled fictional and excluded from official all-time records.
 `npm run test:simulation --prefix preview` copies the app to an isolated temporary
 directory, resets only copied fixtures and rehearses seven publication states
 on desktop/mobile. It never writes source publications or the Season 1 archive.
+
+## Clubhouse Board navigation — December 12
+
+Both modes share five primary destinations. Offseason: Home `/`, Results
+`/history/2026?view=results`, Standings `?view=standings`, Bracket
+`?view=playoffs`, History `/history`. Demo: Home, Matches `/matches`,
+Standings, Bracket, History. Archive match pages highlight Bracket for playoff
+games and Results otherwise. All existing URLs, query parameters and deep links
+are unchanged; no route was added or removed. Result lists group by
+Championship, Semifinals, Quarterfinals and Regular season. Matches filters use
+Search plus All / Pre-match / Completed.

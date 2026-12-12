@@ -76,7 +76,7 @@ export function MatchDetail({ id }: { id: string }) {
           hrefs={[`/teams/${m.a}`, `/teams/${m.b}`]}
           winner={null}
           score="vs"
-          caption="Coordinate in your group text"
+          caption="Not yet played"
         />
       )}
       {m.status === "official" && (
@@ -282,12 +282,14 @@ export function Scorecard({
                 </th>
               ))}
               <th scope="col">
-                <abbr title={nine === 0 ? "Front nine" : "Back nine"}>
-                  {nine === 0 ? "Out" : "In"}
-                </abbr>
+                <span aria-hidden="true">{nine === 0 ? "Out" : "In"}</span>
+                <span className="sr-only">
+                  {nine === 0 ? "Front nine total" : "Back nine total"}
+                </span>
               </th>
               <th scope="col">
-                <abbr title="18-hole total">Tot</abbr>
+                <span aria-hidden="true">Tot</span>
+                <span className="sr-only">18-hole total</span>
               </th>
             </tr>
           </thead>
@@ -302,7 +304,8 @@ export function Scorecard({
             </tr>
             <tr className="index-row">
               <th scope="row">
-                <abbr title="Stroke index">Hcp</abbr>
+                <span aria-hidden="true">Hcp</span>
+                <span className="sr-only">Stroke index</span>
               </th>
               {holes.map((h) => (
                 <td key={h}>{cardIndexes[h]}</td>
@@ -331,7 +334,7 @@ export function Scorecard({
                     <small>
                       {sum(m.strokes[p])
                         ? `${sum(m.strokes[p])} handicap strokes`
-                        : "Plays off zero"}
+                        : "No strokes"}
                     </small>
                   </th>
                   {holes.map((h) => {

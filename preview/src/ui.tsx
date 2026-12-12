@@ -205,7 +205,11 @@ export function ResultRow({
       </span>
       <span className="archive-result-footer">
         {playoff ? (
-          <strong>{g.score}</strong>
+          <strong
+            className={String(g.score).length > 7 ? "score-note" : undefined}
+          >
+            {g.score}
+          </strong>
         ) : (
           <span className="sr-only">
             Hole points {g.score}
@@ -236,21 +240,23 @@ export function MatchBoard({
 }) {
   const side = (i: 0 | 1) => {
     const won = winner === i;
-    const Heading = won ? "h2" : "p";
     return (
       <div
         className={`board-team${won ? " winner" : ""}${winner !== null && !won ? " loser" : ""}`}
       >
         {won && ribbon && <span className="board-ribbon">{ribbon}</span>}
-        <Heading className="board-name">
+        <h2 className="board-name">
           {hrefs ? <Link href={hrefs[i]}>{names[i]}</Link> : names[i]}
-        </Heading>
+        </h2>
         {won && !ribbon && <span className="board-flag">Winner</span>}
       </div>
     );
   };
   return (
-    <section className={`match-board ${className}`} aria-label="Match result">
+    <section
+      className={`match-board ${className}`}
+      aria-label={winner === null && score === "vs" ? "Match" : "Match result"}
+    >
       {side(0)}
       <div className="board-score">
         <strong>{score}</strong>

@@ -29,6 +29,7 @@ import {
   compareHistoricalGames,
   careerRows,
   resultLine,
+  archive2026,
 } from "./history-data";
 import {
   HistoryHome,
@@ -238,10 +239,14 @@ function App() {
             </Link>
           ))}
           <a href={RULES_JUDGE_URL} target="_blank" rel="noreferrer">
-            AI rules judge <Icon name="ai" size={16} />
+            AI rules judge
+            <span className="sr-only"> (opens in a new tab)</span>
+            <Icon name="ai" size={16} />
           </a>
           <a href={INSTAGRAM} target="_blank" rel="noreferrer">
-            Instagram <Icon name="instagram" size={16} />
+            Instagram
+            <span className="sr-only"> (opens in a new tab)</span>
+            <Icon name="instagram" size={16} />
           </a>
         </nav>
       )}
@@ -362,6 +367,7 @@ function Home() {
   const nextRound = upcomingPlayoffs[0]?.round;
   const final = record.games.find((g) => g.id === "final");
   const race = qualificationField(matches, publication.seeds);
+  const tied = new Set(race.ties.flat().map((r) => r.team.id));
   return (
     <div className="feed-home">
       <section className="home-band" aria-labelledby="home-title">
@@ -393,6 +399,7 @@ function Home() {
           <>
             <h2 className="band-headline">
               {roundName(nextRound)}
+              <span className="sr-only"> · </span>
               <span className="band-sub">Next up in the playoffs</span>
             </h2>
             <ul className="band-pairings">
@@ -522,7 +529,12 @@ function Home() {
               <ol className="race-list">
                 {race.field.map((row) => (
                   <li key={row.team.id}>
-                    <span className="race-seed">{row.seed}</span>
+                    <span className="race-seed">
+                      {tied.has(row.team.id) ? `T${row.seed}` : row.seed}
+                      {tied.has(row.team.id) && (
+                        <span className="sr-only"> (tied)</span>
+                      )}
+                    </span>
                     <Link href={`/teams/${row.team.id}`}>
                       {nameOf(row.team.id)}
                     </Link>
@@ -540,6 +552,8 @@ function Home() {
               {!publication.seeds.length && (
                 <p className="field-help">
                   If the season ended today. Pod leaders take seeds 1–6.
+                  {tied.size > 0 &&
+                    " T marks teams level on every recorded tiebreaker; their order is not decided."}
                 </p>
               )}
             </section>
@@ -913,7 +927,24 @@ function TeamDetail({ id }: { id: string }) {
 }
 function Bracket() {
   const { matches } = usePreview();
+  const params = useQuery();
+  const scenario = params.get("scenario") === "final";
   const seeds = qualified(matches);
+  if (scenario)
+    return (
+      <>
+        <PageHeading eyebrow="Official 2026 archive" title="Bracket" />
+        <p className="bracket-intro">
+          Preserved Season 1 results, separate from the sample current season.
+        </p>
+        <ConnectedBracket
+          seedIds={[]}
+          games={archive2026.games}
+          baseHref="/bracket?scenario=final"
+          label="2026 sample archive"
+        />
+      </>
+    );
   return (
     <>
       <PageHeading eyebrow="Season 2 · Playoffs" title="Bracket" />
@@ -1226,7 +1257,7 @@ function PlayoffDetail({ id }: { id: string }) {
         className="playoff-result"
         names={[nameOf(game.a), nameOf(game.b)]}
         hrefs={[`/teams/${game.a}`, `/teams/${game.b}`]}
-        winner={game.winner === game.a ? 0 : 1}
+        winner={game.winner === game.a ? 0 : game.winner === game.b ? 1 : null}
         score={game.score}
         caption="Match play · Final"
         ribbon={game.next ? undefined : "Season 2 champions"}

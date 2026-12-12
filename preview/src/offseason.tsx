@@ -22,7 +22,7 @@ export function OffseasonHome() {
         <h1 id="home-title" className="band-title">
           The Two-Man
         </h1>
-        <p className="band-kicker">Season 1 · 2026 · Final</p>
+        <p className="band-kicker">Between seasons · Season 1 complete</p>
         <p className="band-ribbon">2026 Champions</p>
         <h2 className="band-headline champion-name">
           {entryName(s, s.champion!)}
