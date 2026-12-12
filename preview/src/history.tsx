@@ -14,13 +14,23 @@ import {
   careerGames,
   careerScore,
   compareHistoricalGames,
+  resultLine,
+  playoffFinish,
+  qualificationRoute,
   headToHead,
   players,
   type SeasonRecord,
   type HistoricalGame,
   type CareerRow,
 } from "./history-data";
-import { PageHeading, Icon, Empty, SectionTitle } from "./ui";
+import {
+  PageHeading,
+  Icon,
+  Empty,
+  SectionTitle,
+  MatchBoard,
+  ResultRow,
+} from "./ui";
 import { Scorecard } from "./workflows";
 import { ConnectedBracket } from "./bracket";
 
@@ -73,18 +83,16 @@ export function HistoryHome({ champions = false }: { champions?: boolean }) {
   return (
     <>
       <PageHeading
-        eyebrow="The Two-Man / League history"
+        eyebrow="The Two-Man · Est. 2026"
         title={champions ? "Champions" : "Season history"}
       />
+      <ArchiveNav active={champions ? "champions" : "seasons"} />
       {champions ? (
-        <>
-          <ArchiveNav active="champions" />
-          <div className="champions-roll">
-            {completed.map((s) => (
-              <Champion key={s.year} season={s} />
-            ))}
-          </div>
-        </>
+        <div className="champions-roll">
+          {completed.map((s) => (
+            <Champion key={s.year} season={s} />
+          ))}
+        </div>
       ) : (
         <div className="history-library">
           {completed
@@ -94,18 +102,14 @@ export function HistoryHome({ champions = false }: { champions?: boolean }) {
               return (
                 <article className="history-season" key={s.year}>
                   <header className="history-season-heading">
-                    <div>
-                      <p className="eyebrow">
-                        Season {s.number} · Official archive
-                      </p>
-                      <h2>{s.year}</h2>
-                    </div>
+                    <h2>{s.year}</h2>
                     <p>
-                      {s.entries.length} teams · {s.games.length} matches
+                      Season {s.number} · {s.entries.length} teams ·{" "}
+                      {s.games.length} matches
                     </p>
                   </header>
                   <div className="history-winner">
-                    <p className="eyebrow">Champions</p>
+                    <p className="band-ribbon">Champions</p>
                     <h3>
                       <Link href={`/records/teams/${s.champion}`}>
                         {entryName(s, s.champion!)}
@@ -118,7 +122,7 @@ export function HistoryHome({ champions = false }: { champions?: boolean }) {
                     )}
                     {final && (
                       <Link className="text-link" href={final.href}>
-                        View final result <Icon name="arrow" size={16} />
+                        View final result <Icon name="arrow" size={15} />
                       </Link>
                     )}
                   </div>
@@ -134,21 +138,17 @@ export function HistoryHome({ champions = false }: { champions?: boolean }) {
                       ] as const
                     ).map(([view, label]) => (
                       <Link key={view} href={`/history/${s.year}?view=${view}`}>
-                        {label}
-                        <Icon name="arrow" size={18} />
+                        <span>{label}</span>
                       </Link>
                     ))}
                   </nav>
                 </article>
               );
             })}
-          <Link className="history-records-link" href="/records">
-            <span>
-              <strong>All-time records</strong>
-              <span>Teams, players and head-to-head results</span>
-            </span>
-            <Icon name="arrow" />
-          </Link>
+          <section className="next-season">
+            <p className="eyebrow">Season 2 · 2027</p>
+            <p>The next chapter starts in April.</p>
+          </section>
         </div>
       )}
     </>
@@ -161,32 +161,28 @@ function Champion({ season: s }: { season: SeasonRecord }) {
   return (
     <article className="champion-plaque">
       <div className="champion-year">
-        <span>Champions</span>
         <strong>{s.year}</strong>
-        <Icon name="cup" size={36} />
+        <span>Season {s.number}</span>
       </div>
       <div className="champion-copy">
-        <p className="eyebrow">
-          Season {String(s.number).padStart(2, "0")} / THE TWO-MAN
-        </p>
+        <p className="band-ribbon">Champions</p>
         <h2>
           <Link href={`/records/teams/${team.teamId}`}>{team.name}</Link>
         </h2>
         <p>
-          {record.won} wins · {record.lost} losses · {record.tied} ties across
-          regular season and playoffs
+          {record.won}–{record.lost}–{record.tied} including playoffs
+          {final ? ` · Won the final ${final.score}` : ""}
         </p>
         <div className="champion-players">
           {team.playerIds.map((id) => (
             <Link key={id} href={`/players/${id}`}>
-              {players.find((p) => p.id === id)?.name}{" "}
-              <Icon name="arrow" size={14} />
+              {players.find((p) => p.id === id)?.name}
             </Link>
           ))}
         </div>
         <Link href={final?.href ?? `/history/${s.year}`} className="text-link">
           {final ? `View final result · ${final.score}` : "View season"}{" "}
-          <Icon name="arrow" size={16} />
+          <Icon name="arrow" size={15} />
         </Link>
       </div>
     </article>
@@ -194,7 +190,8 @@ function Champion({ season: s }: { season: SeasonRecord }) {
 }
 export function SeasonArchive({ year }: { year: number }) {
   const { matches } = usePreview();
-  const s = seasons(matches).find((s) => s.year === year);
+  const all = seasons(matches);
+  const s = all.find((s) => s.year === year);
   const params = useQuery();
   const router = useRouter();
   const view = ["standings", "results", "playoffs"].includes(
@@ -209,49 +206,50 @@ export function SeasonArchive({ year }: { year: number }) {
       </Empty>
     );
   const regularRows = seasonStandings(s);
+  const titles: Record<string, string> = {
+    overview: `${year} season`,
+    standings: s.complete ? "Final standings" : "Standings",
+    results: "Results",
+    playoffs: "Playoff bracket",
+  };
   return (
     <>
-      <Link href="/history" className="back-link">
-        <Icon name="back" size={16} />
-        All seasons
-      </Link>
       <PageHeading
-        eyebrow={`${year} · SEASON ${String(s.number).padStart(2, "0")} · ${s.complete ? "FINAL ARCHIVE" : "IN PROGRESS"}`}
-        title={
-          view === "results"
-            ? "Match results"
-            : view === "standings"
-              ? s.complete
-                ? "Final standings"
-                : "Standings"
-              : view === "playoffs"
-                ? "Playoff bracket"
-                : `${year}`
-        }
+        eyebrow={`${year} · Season ${s.number} · ${s.complete ? "Final" : "In progress"}`}
+        title={titles[view]}
         action={
-          <label className="archive-picker">
-            Season
-            <select
-              aria-label="Archive season"
-              value={year}
-              onChange={(e) =>
-                router.push(`/history/${e.target.value}?view=${view}`)
-              }
-            >
-              {!offseason && <option value="2027">2027 · Sample season</option>}
-              <option value="2026">2026 · Complete</option>
-            </select>
-          </label>
+          all.length > 1 && (
+            <label className="archive-picker">
+              <span className="sr-only">Season</span>
+              <select
+                aria-label="Archive season"
+                value={year}
+                onChange={(e) =>
+                  router.push(`/history/${e.target.value}?view=${view}`)
+                }
+              >
+                {!offseason && <option value="2027">2027 · Sample</option>}
+                <option value="2026">2026</option>
+              </select>
+            </label>
+          )
         }
       />
       <nav className="tabs" aria-label="Season sections">
-        {["overview", "standings", "results", "playoffs"].map((tab) => (
+        {(
+          [
+            ["overview", "Overview"],
+            ["results", "Results"],
+            ["standings", "Standings"],
+            ["playoffs", "Bracket"],
+          ] as const
+        ).map(([tab, label]) => (
           <Link
             key={tab}
             href={`/history/${year}?view=${tab}`}
             aria-current={view === tab ? "page" : undefined}
           >
-            {tab[0].toUpperCase() + tab.slice(1)}
+            {label}
           </Link>
         ))}
       </nav>
@@ -270,13 +268,13 @@ export function SeasonArchive({ year }: { year: number }) {
                 toward career stats.
               </p>
               <Link href="/matches" className="text-link">
-                Back to current matches <Icon name="arrow" size={16} />
+                Back to current matches <Icon name="arrow" size={15} />
               </Link>
             </div>
           )}
           <div className="season-stats">
             <div>
-              <span className="eyebrow">Teams entered</span>
+              <span className="eyebrow">Teams</span>
               <strong>{s.entries.length}</strong>
             </div>
             <div>
@@ -287,27 +285,17 @@ export function SeasonArchive({ year }: { year: number }) {
               <span className="eyebrow">Prize pool</span>
               <strong>{money(s.prizePool)}</strong>
             </div>
-            <div>
-              <span className="eyebrow">Format</span>
-              <strong className="archive-small-stat">2 guaranteed</strong>
-            </div>
           </div>
           <section className="section">
             <SectionTitle title="Season payouts" />
-            {s.champion && (
-              <p>
-                Champion: {entryName(s, s.champion)} · Runner-up:{" "}
-                {entryName(s, s.runnerUp!)}
-              </p>
-            )}
             <div className="archive-honors">
               {s.awards.map((a) => (
                 <div key={`${a.teamId}-${a.kind}`}>
-                  <span className="eyebrow">{a.label}</span>
+                  <span className="honor-label">{a.label}</span>
                   <Link href={`/records/teams/${a.teamId}`}>
                     {entryName(s, a.teamId)}
                   </Link>
-                  <span>
+                  <span className="honor-amount">
                     {a.amount === null
                       ? "Prize amount not recorded"
                       : `${money(a.amount)} per team`}
@@ -318,9 +306,8 @@ export function SeasonArchive({ year }: { year: number }) {
               ))}
             </div>
             <p className="field-help">
-              Pod awards are added to playoff prizes. Amounts show awards
-              earned, not payment status. Per-player amounts appear only where
-              confirmed.
+              Pod awards stack with playoff prizes. Amounts are awards earned,
+              not payment status.
             </p>
           </section>
           {s.prizePool === null && (
@@ -329,32 +316,29 @@ export function SeasonArchive({ year }: { year: number }) {
               preserved source.
             </p>
           )}
-          <div className="fine-note">
-            <strong>Season record</strong>
-            <p>Three-team pods · Two matches per team · Eight-team playoffs.</p>
-          </div>
+          <p className="fine-note">
+            Format: three-team pods · two matches per team · eight-team
+            playoffs.
+          </p>
         </>
       )}
       {view === "standings" && (
         <>
-          <p className="muted">
-            Regular season only. Ranked by match record, hole points, holes won,
-            then lowest cumulative net better-ball. Playoff results are
-            separate.
-          </p>
           <div className="archive-pods">
             {[...new Set(s.entries.map((e) => e.pod))]
               .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
               .map((pod) => (
-                <section key={pod}>
-                  <h2>Pod {pod}</h2>
+                <section key={pod} className="pod-panel">
+                  <div className="pod-heading">
+                    <h2>Pod {pod}</h2>
+                  </div>
                   <div
                     className="table-scroll"
                     tabIndex={0}
                     role="region"
                     aria-label={`Season ${year} Pod ${pod} standings`}
                   >
-                    <table className="archive-table">
+                    <table className="archive-table standings-table">
                       <caption className="sr-only">
                         {year} Pod {pod} regular-season standings
                       </caption>
@@ -363,8 +347,15 @@ export function SeasonArchive({ year }: { year: number }) {
                           <th scope="col">Team</th>
                           <th scope="col">W–L–T</th>
                           <th scope="col">Pts</th>
-                          <th scope="col">Holes won</th>
-                          <th scope="col">Net BB</th>
+                          <th scope="col" className="col-detail">
+                            Holes won
+                          </th>
+                          <th scope="col" className="col-detail">
+                            Net BB
+                          </th>
+                          <th scope="col" className="col-detail">
+                            Playoffs
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -374,37 +365,66 @@ export function SeasonArchive({ year }: { year: number }) {
                               s.entries.find((e) => e.teamId === r.id)?.pod ===
                               pod,
                           )
-                          .map((r) => (
-                            <tr key={r.id}>
-                              <th scope="row">
-                                <Link href={`/records/teams/${r.id}`}>
-                                  {r.name}
-                                </Link>
-                              </th>
-                              <td>{recordLabel(r)}</td>
-                              <td>{r.points}</td>
-                              <td>{r.holesWon}</td>
-                              <td>{r.netTotal}</td>
-                            </tr>
-                          ))}
+                          .map((r, i) => {
+                            const route = qualificationRoute(s, r.id);
+                            const finish = playoffFinish(s, r.id);
+                            return (
+                              <tr
+                                key={r.id}
+                                className={route ? "qualified" : "eliminated"}
+                              >
+                                <th scope="row">
+                                  <span className="standing-team">
+                                    <span className="rank">{i + 1}</span>
+                                    <span>
+                                      <Link href={`/records/teams/${r.id}`}>
+                                        {r.name}
+                                      </Link>
+                                      {route && (
+                                        <span className="status-tag">
+                                          {route}
+                                        </span>
+                                      )}
+                                      <span className="row-sub">
+                                        {r.holesWon} holes won · {r.netTotal}{" "}
+                                        net
+                                        {finish ? ` · ${finish}` : ""}
+                                      </span>
+                                    </span>
+                                  </span>
+                                </th>
+                                <td>{recordLabel(r)}</td>
+                                <td className="num-strong">{r.points}</td>
+                                <td className="col-detail">{r.holesWon}</td>
+                                <td className="col-detail">{r.netTotal}</td>
+                                <td className="col-detail">{finish ?? "—"}</td>
+                              </tr>
+                            );
+                          })}
                       </tbody>
                     </table>
                   </div>
                 </section>
               ))}
           </div>
+          <details className="fine-note">
+            <summary>How teams are ranked</summary>
+            <p>
+              Regular season only: match record, hole points, holes won, then
+              lowest cumulative net better-ball. Pod winners took seeds 1–6 and
+              the two best remaining teams took the wild cards.
+            </p>
+          </details>
         </>
       )}
       {view === "results" && <ArchiveResults season={s} />}
       {view === "playoffs" &&
         (s.complete ? (
-          <>
-            <ConnectedBracket
-              games={s.games}
-              baseHref={`/history/${year}?view=playoffs`}
-              label={`${year} archive`}
-            />
-          </>
+          <ConnectedBracket
+            games={s.games}
+            baseHref={`/history/${year}?view=playoffs`}
+            label={`${year} archive`}
+          />
         ) : (
           <Empty title="Playoffs not started">
             <p>No playoff result is official yet.</p>
@@ -449,19 +469,21 @@ function ArchiveResults({ season: s }: { season: SeasonRecord }) {
   }
   return (
     <>
-      <div className="record-controls archive-result-controls">
-        <label>
-          Find a player or team
+      <div className="list-controls archive-result-controls">
+        <label className="search">
+          <Icon name="search" size={18} />
+          <span className="sr-only">Find a player or team</span>
           <input
             ref={searchInput}
             type="search"
             value={q}
             onChange={(event) => change("q", event.target.value)}
-            placeholder="Search names"
+            placeholder="Find a player or team"
+            autoComplete="off"
           />
         </label>
-        <label>
-          Match scope
+        <label className="select-control">
+          <span className="sr-only">Match scope</span>
           <select
             ref={scopeInput}
             value={phase}
@@ -473,37 +495,35 @@ function ArchiveResults({ season: s }: { season: SeasonRecord }) {
           </select>
         </label>
       </div>
-      <p className="field-help" role="status">
-        {games.length} of {s.games.length} official results
-      </p>
-      {(query || phase !== "all") && (
-        <div className="archive-result-actions">
-          {query && (
-            <button
-              className="button outline"
-              onClick={() => {
-                change("q", "");
-                searchInput.current?.focus();
-              }}
-            >
-              Clear search
-            </button>
-          )}
-          {phase !== "all" && (
-            <button
-              className="button outline"
-              onClick={() => {
-                change("phase", "all");
-                scopeInput.current?.focus();
-              }}
-            >
-              Show all matches
-            </button>
-          )}
-        </div>
-      )}
+      <div className="result-count">
+        <p role="status">
+          {games.length} of {s.games.length} official results
+        </p>
+        {query && (
+          <button
+            className="text-link"
+            onClick={() => {
+              change("q", "");
+              searchInput.current?.focus();
+            }}
+          >
+            Clear search
+          </button>
+        )}
+        {phase !== "all" && (
+          <button
+            className="text-link"
+            onClick={() => {
+              change("phase", "all");
+              scopeInput.current?.focus();
+            }}
+          >
+            Show all matches
+          </button>
+        )}
+      </div>
       {games.length ? (
-        <GameList season={s} games={games} />
+        <GameList season={s} games={games} grouped />
       ) : (
         <Empty title="No matching results">
           <p>
@@ -515,59 +535,52 @@ function ArchiveResults({ season: s }: { season: SeasonRecord }) {
     </>
   );
 }
+const groupOf = (g: HistoricalGame) =>
+  g.phase === "regular"
+    ? "Regular season"
+    : g.id === "final"
+      ? "Championship"
+      : /^s\d$/.test(g.id)
+        ? "Semifinals"
+        : "Quarterfinals";
 export function GameList({
   season: s,
   games,
-  compact = false,
   from = "results",
   team,
+  grouped = false,
 }: {
   from?: "results" | "matches" | "team";
   team?: string;
   season: SeasonRecord;
   games: HistoricalGame[];
-  compact?: boolean;
+  grouped?: boolean;
 }) {
   const params = useQuery();
   const resultQuery = new URLSearchParams(params.toString());
   resultQuery.set("from", from);
   if (team) resultQuery.set("team", team);
-  return (
-    <div className={`archive-games ${compact ? "compact" : ""}`}>
-      {games.map((g) => (
-        <Link
-          className="archive-game"
-          href={`${g.href}?${resultQuery}`}
+  const rows = (list: HistoricalGame[]) => (
+    <div className="archive-games">
+      {list.map((g) => (
+        <ResultRow
           key={g.id}
-        >
-          <span className="eyebrow">
-            {g.round} · {dateLabel(g.date)}
-          </span>
-          <div className="archive-pairings">
-            {[g.a, g.b].map((team, index) => (
-              <span className={g.winner === team ? "winner" : ""} key={team}>
-                <span className="archive-team-name">{entryName(s, team)}</span>
-                {g.winner === team && <span className="winner-tag">W</span>}
-                {g.points && (
-                  <strong className="archive-team-points">
-                    {g.points[index]}
-                  </strong>
-                )}
-              </span>
-            ))}
-          </div>
-          <div className="archive-result-footer">
-            <span>
-              {g.phase === "regular"
-                ? "Final · Hole points"
-                : "Final · Match play"}
-            </span>
-            <strong>{g.score}</strong>
-            <Icon name="arrow" size={16} />
-          </div>
-        </Link>
+          game={resultLine(s, g, `${g.href}?${resultQuery}`)}
+        />
       ))}
     </div>
+  );
+  if (!grouped) return rows(games);
+  const groups = [...new Set(games.map(groupOf))];
+  return (
+    <>
+      {groups.map((name) => (
+        <section className="list-group" key={name} aria-label={name}>
+          <h2 className="group-heading">{name}</h2>
+          {rows(games.filter((g) => groupOf(g) === name))}
+        </section>
+      ))}
+    </>
   );
 }
 function recordLabel(r: CareerRow) {
@@ -642,26 +655,42 @@ export function RecordBook() {
       <ArchiveNav active="records" />
       <HistoryDisclosure />
       <div className="record-controls">
+        <label className="search record-search">
+          <Icon name="search" size={18} />
+          <span className="sr-only">
+            Find a {kind === "teams" ? "team" : "player"}
+          </span>
+          <input
+            ref={searchInput}
+            type="search"
+            value={q}
+            onChange={(e) => change("q", e.target.value)}
+            placeholder={
+              kind === "teams" ? "Find a team or player" : "Find a player"
+            }
+            autoComplete="off"
+          />
+        </label>
         <label>
-          Records for
+          <span>Records for</span>
           <select value={kind} onChange={(e) => change("kind", e.target.value)}>
             <option value="teams">Teams</option>
             <option value="players">Players</option>
           </select>
         </label>
         <label>
-          Season
+          <span>Season</span>
           <select
             value={year}
             onChange={(e) => change("season", e.target.value)}
           >
             <option value="all">All seasons</option>
             {!offseason && <option value="2027">2027 · Sample season</option>}
-            <option value="2026">2026 · Complete</option>
+            <option value="2026">2026</option>
           </select>
         </label>
         <label>
-          Match scope
+          <span>Match scope</span>
           <select
             ref={scopeInput}
             value={phase}
@@ -673,29 +702,15 @@ export function RecordBook() {
           </select>
         </label>
         <label>
-          Rank by
+          <span>Rank by</span>
           <select value={sort} onChange={(e) => change("sort", e.target.value)}>
             <option value="wins">Match wins</option>
             <option value="titles">Championships</option>
             <option value="rate">Win percentage</option>
           </select>
         </label>
-        <label className="record-search">
-          Find a {kind === "teams" ? "team" : "player"}
-          <input
-            ref={searchInput}
-            type="search"
-            value={q}
-            onChange={(e) => change("q", e.target.value)}
-            placeholder={
-              kind === "teams"
-                ? "Search team or player names"
-                : "Search players"
-            }
-          />
-        </label>
       </div>
-      <p className="field-help" role="status">
+      <p className="result-count" role="status">
         {rows.length} of {all.length} {kind} ·{" "}
         {year === "all" ? records.map((s) => s.year).join(", ") : year} ·{" "}
         {phase === "all"
@@ -704,9 +719,6 @@ export function RecordBook() {
             ? "Regular season only"
             : "Playoffs only"}
       </p>
-      {rows.length > 0 && (
-        <p className="table-hint">Swipe the table to see every statistic.</p>
-      )}
       {rows.length ? (
         <div
           className="table-scroll"
@@ -720,12 +732,20 @@ export function RecordBook() {
             </caption>
             <thead>
               <tr>
-                <th scope="col">Rank</th>
+                <th scope="col">
+                  <abbr title="Rank">#</abbr>
+                </th>
                 <th scope="col">{kind === "teams" ? "Team" : "Player"}</th>
-                <th scope="col">Seasons</th>
+                <th scope="col" className="col-detail">
+                  Seasons
+                </th>
                 <th scope="col">W–L–T</th>
-                <th scope="col">Win %</th>
-                <th scope="col">Titles</th>
+                <th scope="col" className="col-detail">
+                  Win %
+                </th>
+                <th scope="col" className="col-detail">
+                  Titles
+                </th>
                 <th scope="col">Earned</th>
               </tr>
             </thead>
@@ -739,24 +759,27 @@ export function RecordBook() {
                     >
                       {r.name}
                     </Link>
+                    {r.titles > 0 && (
+                      <span className="status-tag champion-tag">
+                        {r.titles}× champion
+                      </span>
+                    )}
+                    <span className="row-sub">
+                      {r.seasons} {r.seasons === 1 ? "season" : "seasons"} ·{" "}
+                      {r.played
+                        ? `${((r.won / r.played) * 100).toFixed(1)}%`
+                        : "—"}{" "}
+                      wins
+                    </span>
                   </th>
-                  <td>{r.seasons}</td>
+                  <td className="col-detail">{r.seasons}</td>
                   <td>{recordLabel(r)}</td>
-                  <td>
+                  <td className="col-detail">
                     {r.played
                       ? `${((r.won / r.played) * 100).toFixed(1)}%`
                       : "—"}
                   </td>
-                  <td>
-                    {r.titles ? (
-                      <span className="record-title-count">
-                        <Icon name="cup" size={14} />
-                        {r.titles}
-                      </span>
-                    ) : (
-                      "0"
-                    )}
-                  </td>
+                  <td className="col-detail">{r.titles}</td>
                   <td>{money(r.earned)}</td>
                 </tr>
               ))}
@@ -849,25 +872,61 @@ export function CareerProfile({
     ),
   );
   const games = careerGames(records, kind, id);
+  const latest = appearances[0]?.entries.find((e) =>
+    kind === "teams" ? e.teamId === id : e.playerIds.includes(id),
+  );
+  const winRate = row.played
+    ? `${((row.won / row.played) * 100).toFixed(0)}%`
+    : "—";
   return (
     <>
       <Link href={`/records?${backQuery}`} className="back-link">
         <Icon name="back" size={16} />
         The record book
       </Link>
-      <PageHeading
-        eyebrow={
-          kind === "teams"
-            ? "PARTNERSHIP / CAREER RECORD"
-            : "PLAYER / CAREER RECORD"
-        }
-        title={row.name}
-        description={
-          kind === "teams"
-            ? "Every season for this partnership, in one place."
-            : "The record follows the player, even when the partner changes."
-        }
-      />
+      <section className="profile-hero">
+        <p className="eyebrow">
+          {kind === "teams" ? "Partnership" : "Player"} ·{" "}
+          {appearances.map((s) => s.year).join(", ")}
+        </p>
+        <h1>{row.name}</h1>
+        {latest && (
+          <p className="profile-links">
+            {kind === "teams" ? (
+              latest.playerIds.map((p) => (
+                <Link key={p} href={`/players/${p}`}>
+                  {players.find((x) => x.id === p)?.name}
+                </Link>
+              ))
+            ) : (
+              <>
+                Partner in {appearances[0].year}:{" "}
+                <Link href={`/records/teams/${latest.teamId}`}>
+                  {latest.name}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+        {row.titles > 0 && (
+          <p className="band-ribbon profile-titles">
+            {appearances
+              .filter(
+                (s) =>
+                  s.complete &&
+                  s.entries.some(
+                    (e) =>
+                      e.teamId === s.champion &&
+                      (kind === "teams"
+                        ? e.teamId === id
+                        : e.playerIds.includes(id)),
+                  ),
+              )
+              .map((s) => `${s.year} Champions`)
+              .join(" · ")}
+          </p>
+        )}
+      </section>
       {appearances.every((s) => s.sample) ? (
         <p className="archive-disclosure">
           <strong>Fictional Season 2 career.</strong> Sample results and
@@ -878,57 +937,24 @@ export function CareerProfile({
       ) : (
         <HistoryDisclosure />
       )}
-      {row.titles > 0 && (
-        <div className="career-honors">
-          <Icon name="cup" size={26} />
-          <div>
-            <strong>{row.titles}-time Two-Man champion</strong>
-            <p>
-              {appearances
-                .filter(
-                  (s) =>
-                    s.complete &&
-                    s.entries.some(
-                      (e) =>
-                        e.teamId === s.champion &&
-                        (kind === "teams"
-                          ? e.teamId === id
-                          : e.playerIds.includes(id)),
-                    ),
-                )
-                .map((s) => (
-                  <Link key={s.year} href={`/history/${s.year}`}>
-                    {s.year} champions <Icon name="arrow" size={14} />
-                  </Link>
-                ))}
-            </p>
-          </div>
-        </div>
-      )}
       <div className="season-stats">
         <div>
-          <span className="eyebrow">Seasons entered</span>
-          <strong>{row.seasons}</strong>
-        </div>
-        <div>
-          <span className="eyebrow">Career W–L–T</span>
+          <span className="eyebrow">Career</span>
           <strong>{recordLabel(row)}</strong>
         </div>
         <div>
-          <span className="eyebrow">Official matches</span>
-          <strong>{row.played}</strong>
+          <span className="eyebrow">Win rate</span>
+          <strong>{winRate}</strong>
+        </div>
+        <div>
+          <span className="eyebrow">Titles</span>
+          <strong>{row.titles}</strong>
         </div>
         <div>
           <span className="eyebrow">
-            {kind === "teams" ? "Team awards earned" : "Win percentage"}
+            {kind === "teams" ? "Team awards" : "Matches"}
           </span>
-          <strong>
-            {kind === "teams"
-              ? money(row.earned)
-              : row.played
-                ? `${((row.won / row.played) * 100).toFixed(1)}%`
-                : "—"}
-          </strong>
+          <strong>{kind === "teams" ? money(row.earned) : row.played}</strong>
         </div>
       </div>
       {kind === "players" && (
@@ -970,7 +996,6 @@ export function CareerProfile({
                           {g.winner === id ? "Win" : g.winner ? "Loss" : "Tie"}{" "}
                           · {careerScore(g, id)}
                         </strong>
-                        <Icon name="arrow" size={16} />
                       </Link>
                     ))}
                 </div>
@@ -981,75 +1006,39 @@ export function CareerProfile({
       )}
       <section className="section">
         <SectionTitle title="Season by season" />
-        <div
-          className="table-scroll"
-          role="region"
-          aria-label="Career season history"
-          tabIndex={0}
-        >
-          <table className="archive-table career-season-table">
-            <thead>
-              <tr>
-                <th scope="col">Season</th>
-                <th scope="col">Partnership</th>
-                <th scope="col">W–L–T</th>
-                <th scope="col">Finish</th>
-              </tr>
-            </thead>
-            <tbody>
-              {appearances.map((s) => {
-                const entry = s.entries.find((e) =>
-                  kind === "teams" ? e.teamId === id : e.playerIds.includes(id),
-                )!;
-                const stats = careerRows([s], kind).find((r) => r.id === id)!;
-                const stage = s.games
-                  .filter(
-                    (g) =>
-                      g.phase === "playoffs" &&
-                      (g.a === entry.teamId || g.b === entry.teamId),
-                  )
-                  .at(-1);
-                return (
-                  <tr key={s.year}>
-                    <th scope="row">
-                      <Link href={`/history/${s.year}`}>{s.year}</Link>
-                      <small>{s.complete ? "Complete" : "In progress"}</small>
-                    </th>
-                    <td>
-                      <Link href={`/records/teams/${entry.teamId}`}>
-                        {entry.name}
-                      </Link>
-                      <div className="career-player-links">
-                        {entry.playerIds.map((p) => (
-                          <Link key={p} href={`/players/${p}`}>
-                            {players.find((x) => x.id === p)?.name}
-                          </Link>
-                        ))}
-                      </div>
-                    </td>
-                    <td>{recordLabel(stats)}</td>
-                    <td>
-                      {!s.complete
-                        ? "In progress"
-                        : s.champion === entry.teamId
-                          ? "Champion"
-                          : s.runnerUp === entry.teamId
-                            ? "Runner-up"
-                            : (stage?.round ?? "Pod play")}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ol className="season-log">
+          {appearances.map((s) => {
+            const entry = s.entries.find((e) =>
+              kind === "teams" ? e.teamId === id : e.playerIds.includes(id),
+            )!;
+            const stats = careerRows([s], kind).find((r) => r.id === id)!;
+            const finish = !s.complete
+              ? "In progress"
+              : (playoffFinish(s, entry.teamId) ?? "Pod play");
+            return (
+              <li key={s.year}>
+                <Link href={`/history/${s.year}`} className="season-log-year">
+                  {s.year}
+                </Link>
+                <span>
+                  <Link href={`/records/teams/${entry.teamId}`}>
+                    {entry.name}
+                  </Link>
+                  <small>Pod {entry.pod}</small>
+                </span>
+                <span className="season-log-record">{recordLabel(stats)}</span>
+                <span
+                  className={`season-log-finish${finish === "Champion" ? " champion" : ""}`}
+                >
+                  {finish}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </section>
       <section className="section">
         <SectionTitle title="Match history" />
-        <p className="field-help">
-          Regular season: this team’s hole points first · Playoffs: match-play
-          margin
-        </p>
         <div className="career-match-list">
           {games.map(({ season: s, game: g, teamId }) => (
             <Link key={`${s.year}-${g.id}`} href={g.href}>
@@ -1064,13 +1053,12 @@ export function CareerProfile({
                 </span>
                 <strong>vs {entryName(s, g.a === teamId ? g.b : g.a)}</strong>
               </div>
-              <span>
+              <span className="career-score">
                 {careerScore(g, teamId)}
                 <small>
                   {g.phase === "regular" ? "Hole points" : "Match play"}
                 </small>
               </span>
-              <Icon name="arrow" size={16} />
             </Link>
           ))}
         </div>
@@ -1106,6 +1094,7 @@ export function ArchivedMatch({ year, id }: { year: number; id: string }) {
       ? "results"
       : "playoffs",
   );
+  const names: [string, string] = [entryName(s, g.a), entryName(s, g.b)];
   return (
     <>
       <Link href={`/history/${year}?${backQuery}`} className="back-link">
@@ -1113,36 +1102,42 @@ export function ArchivedMatch({ year, id }: { year: number; id: string }) {
         {year} season archive
       </Link>
       <PageHeading
-        eyebrow={`${year} / ${g.round.toUpperCase()} / FINAL RESULT`}
-        title={`${entryName(s, g.a)}<br/>vs ${entryName(s, g.b)}`}
-        description={`${dateLabel(g.date)} · ${g.course}`}
+        eyebrow={`${year} · ${dateLabel(g.date)} · ${g.course}`}
+        title={
+          <>
+            {g.round === "Final" ? "Championship" : g.round}
+            <span className="sr-only">
+              : {names[0]} vs {names[1]}
+            </span>
+          </>
+        }
       />
       <HistoryDisclosure />
-      <div className="archived-result">
-        <Icon name="cup" size={30} />
-        <div>
-          <p className="eyebrow">
-            {g.round === "Final" ? `${year} CHAMPIONS` : "MATCH RESULT"}
-          </p>
-          <h2>{g.winner ? entryName(s, g.winner) : "Match tied"}</h2>
-        </div>
-        <strong>{g.score}</strong>
-      </div>
-      <p className="muted">
-        {g.phase === "regular"
-          ? "Regular-season hole points, first-listed team then second-listed team."
-          : "Final match-play margin."}
-      </p>
+      <MatchBoard
+        className="archived-result"
+        names={names}
+        hrefs={[`/records/teams/${g.a}`, `/records/teams/${g.b}`]}
+        winner={g.winner === g.a ? 0 : g.winner === g.b ? 1 : null}
+        score={g.score}
+        caption={
+          g.phase === "regular"
+            ? g.winner
+              ? "Hole points · Final"
+              : "Halved · Final"
+            : "Match play · Final"
+        }
+        ribbon={g.round === "Final" ? `${year} Champions` : undefined}
+      />
       {g.phase === "regular" &&
         (g.card ? (
           <Scorecard
             match={g.card}
             labels={{
-              teams: [entryName(s, g.a), entryName(s, g.b)],
+              teams: names,
               players: [
                 ...s.entries.find((e) => e.teamId === g.a)!.playerNames,
                 ...s.entries.find((e) => e.teamId === g.b)!.playerNames,
-              ],
+              ] as [string, string, string, string],
             }}
           />
         ) : (
@@ -1153,14 +1148,19 @@ export function ArchivedMatch({ year, id }: { year: number; id: string }) {
             </p>
           </div>
         ))}
-      <div className="archive-match-links">
-        <Link href={`/records/teams/${g.a}`} className="button outline">
-          {entryName(s, g.a)} career <Icon name="arrow" size={16} />
+      {g.phase === "playoffs" && (
+        <p className="fine-note">
+          Playoff matches record the winning team and final match-play margin.
+        </p>
+      )}
+      <nav className="archive-match-links" aria-label="Team records">
+        <Link href={`/records/teams/${g.a}`}>
+          {names[0]} career <Icon name="arrow" size={15} />
         </Link>
-        <Link href={`/records/teams/${g.b}`} className="button outline">
-          {entryName(s, g.b)} career <Icon name="arrow" size={16} />
+        <Link href={`/records/teams/${g.b}`}>
+          {names[1]} career <Icon name="arrow" size={15} />
         </Link>
-      </div>
+      </nav>
     </>
   );
 }

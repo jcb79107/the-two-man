@@ -1,68 +1,125 @@
 import Link from "next/link";
-import { archive2026, entryName } from "./history-data";
+import { dateLabel, money } from "./data";
+import { archive2026, entryName, seasonStandings } from "./history-data";
+import { bracketMatches, teamPath } from "./bracket-model";
 import { season2 } from "./season2";
-import { Icon, Mark, PageHeading } from "./ui";
+import { Icon, PageHeading, SectionTitle } from "./ui";
 
 export function OffseasonHome() {
   const s = archive2026;
   const final = s.games.find((g) => g.round === "Final")!;
+  const nodes = bracketMatches([], s.games);
+  // The champions' recorded playoff path, quarterfinal to final.
+  const road = teamPath(nodes, s.champion!).map(
+    (id) => s.games.find((g) => g.id === id)!,
+  );
+  const rows = seasonStandings(s);
+  const podWinners = s.awards.filter((a) => a.kind === "pod");
+  const regular = s.games.filter((g) => g.phase === "regular").length;
   return (
     <div className="offseason-home">
-      <header className="clubhouse-heading">
-        <div>
-          <p className="eyebrow">Between seasons</p>
-          <h1>The Two-Man</h1>
-        </div>
-        <div className="clubhouse-mark" aria-hidden="true">
-          <Mark />
-        </div>
-      </header>
-      <section
-        className="offseason-champions"
-        aria-labelledby="champions-heading"
-      >
-        <div className="offseason-year">
-          <span>Season 1</span>
-          <strong>2026</strong>
-          <span>18 teams · 25 matches</span>
-        </div>
-        <div>
-          <p className="eyebrow">The champions</p>
-          <h2 id="champions-heading">{entryName(s, s.champion!)}</h2>
-          <p>Defeated {entryName(s, s.runnerUp!)}</p>
-          <div className="offseason-final-score">
-            <span>Championship final</span>
-            <strong>{final.score}</strong>
-          </div>
-          <Link className="text-link" href={final.href}>
-            Revisit the final <Icon name="arrow" />
+      <section className="home-band" aria-labelledby="home-title">
+        <h1 id="home-title" className="band-title">
+          The Two-Man
+        </h1>
+        <p className="band-kicker">Season 1 · 2026 · Final</p>
+        <p className="band-ribbon">2026 Champions</p>
+        <h2 className="band-headline champion-name">
+          {entryName(s, s.champion!)}
+        </h2>
+        <p className="band-line">
+          Defeated {entryName(s, s.runnerUp!)} <b>{final.score}</b> in the final
+          {final.date ? ` · ${dateLabel(final.date)}` : ""}
+        </p>
+        <div className="band-links">
+          <Link href={final.href}>
+            Revisit the final <Icon name="arrow" size={15} />
+          </Link>
+          <Link href={`/records/teams/${s.champion}`}>
+            Champions’ record <Icon name="arrow" size={15} />
           </Link>
         </div>
       </section>
-      <nav className="history-season-links" aria-label="Season 1">
-        <Link href="/history/2026?view=results">
-          Match results <Icon name="arrow" />
-        </Link>
-        <Link href="/history/2026?view=standings">
-          Final standings <Icon name="arrow" />
-        </Link>
-        <Link href="/history/2026?view=playoffs">
-          Playoff bracket <Icon name="arrow" />
-        </Link>
-      </nav>
-      <section className="offseason-next">
+      <div className="clubhouse-columns">
         <div>
-          <p className="eyebrow">Up next · Season 2</p>
-          <h2>See you in April.</h2>
+          <section aria-labelledby="road-heading">
+            <SectionTitle id="road-heading" title="Road to the title" />
+            <ol className="road">
+              {road.map((g) => {
+                const opponent = g.a === s.champion ? g.b : g.a;
+                return (
+                  <li key={g.id}>
+                    <Link href={g.href}>
+                      <span className="road-round">{g.round}</span>
+                      <span className="road-opponent">
+                        def. {entryName(s, opponent)}
+                      </span>
+                      <strong>{g.score}</strong>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          <section aria-labelledby="explore-heading">
+            <SectionTitle id="explore-heading" title="Explore 2026" />
+            <nav className="history-season-links" aria-label="Season 1">
+              <Link href="/history/2026?view=results">
+                <span>Match results</span>
+                <small>
+                  {regular} pod matches · {s.games.length - regular} playoffs
+                </small>
+              </Link>
+              <Link href="/history/2026?view=standings">
+                <span>Final standings</span>
+                <small>{s.entries.length} teams · 6 pods</small>
+              </Link>
+              <Link href="/history/2026?view=playoffs">
+                <span>Playoff bracket</span>
+                <small>8 teams · 7 matches</small>
+              </Link>
+            </nav>
+          </section>
         </div>
-        <p>
-          Season 2 runs {season2.window}. The field and format are still taking
-          shape.
-        </p>
-      </section>
-      <Link className="text-link" href="/history">
-        Explore Season 1 <Icon name="arrow" />
-      </Link>
+        <div>
+          <section aria-labelledby="pods-heading">
+            <SectionTitle
+              id="pods-heading"
+              title="Pod winners"
+              href="/history/2026?view=standings"
+              label="Standings"
+            />
+            <ol className="pod-winners">
+              {podWinners.map((a) => {
+                const row = rows.find((r) => r.id === a.teamId)!;
+                return (
+                  <li key={a.teamId}>
+                    <span>{a.label.replace(" winner", "")}</span>
+                    <Link href={`/records/teams/${a.teamId}`}>
+                      {entryName(s, a.teamId)}
+                    </Link>
+                    <span className="pod-record">
+                      {row.won}–{row.lost}–{row.tied}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          <section className="offseason-next" aria-labelledby="next-heading">
+            <p className="eyebrow">Up next · Season 2</p>
+            <h2 id="next-heading">See you in April.</h2>
+            <p>
+              Season 2 runs {season2.window}. Entry is{" "}
+              {money(season2.buyInPerTeamUsd)} per team. The field and format
+              are still taking shape.
+            </p>
+            <Link className="text-link" href="/rules">
+              Season 1 rules <Icon name="arrow" size={15} />
+            </Link>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
@@ -70,7 +127,7 @@ export function OffseasonHome() {
 export function OffseasonRules() {
   return (
     <>
-      <PageHeading eyebrow="2026 · Season 1 archive" title="Rules & format" />
+      <PageHeading eyebrow="Season 1 · 2026" title="Rules & format" />
       <p className="offseason-rules-note">
         These are the Season 1 rules. Season 2 runs {season2.window}; its field
         and format will be announced before the season.

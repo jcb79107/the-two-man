@@ -2,22 +2,25 @@
 import { useQuery } from "./search-params";
 import { useRouter } from "next/navigation";
 import { compareStanding, type Standing } from "./domain";
-import { Icon, TeamAvatar, TeamName } from "./ui";
+import { Icon, TeamName } from "./ui";
 import { sortKeys, sortStandings, type SortKey } from "./standings-view";
-const columns: [SortKey, string][] = [
+// Detail columns collapse into the team cell's second line on phones.
+const columns: [SortKey, string, string?][] = [
   ["team", "Team"],
   ["record", "W–L–T"],
-  ["points", "Hole pts"],
-  ["holesWon", "Holes won"],
-  ["net", "Net BB"],
-  ["played", "Played"],
+  ["points", "Pts"],
+  ["holesWon", "Holes won", "col-detail"],
+  ["net", "Net BB", "col-detail"],
+  ["played", "Played", "col-detail"],
 ];
 export function StandingsTable({
   rows,
   label,
+  clinched = null,
 }: {
   rows: Standing[];
   label: string;
+  clinched?: string | null;
 }) {
   const query = useQuery();
   const router = useRouter();
@@ -42,7 +45,6 @@ export function StandingsTable({
   }
   return (
     <>
-      <p className="table-hint">Swipe the table for all ranking statistics.</p>
       <div
         className="table-scroll"
         tabIndex={0}
@@ -56,10 +58,11 @@ export function StandingsTable({
           </caption>
           <thead>
             <tr>
-              {columns.map(([key, text]) => (
+              {columns.map(([key, text, className]) => (
                 <th
                   key={key}
                   scope="col"
+                  className={className}
                   aria-sort={
                     sort === key
                       ? direction === "asc"
@@ -91,37 +94,44 @@ export function StandingsTable({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r) => (
-              <tr key={r.team.id}>
-                <th scope="row">
-                  <span
-                    className="rank"
-                    aria-label={
-                      "Competition rank " +
-                      (rows.findIndex(
-                        (other) => compareStanding(other, r) === 0,
-                      ) +
-                        1)
-                    }
-                  >
-                    {rows.findIndex(
-                      (other) => compareStanding(other, r) === 0,
-                    ) + 1}
-                  </span>
-                  <TeamAvatar id={r.team.id} />
-                  <TeamName id={r.team.id} />
-                </th>
-                <td>
-                  {r.won}–{r.lost}–{r.tied}
-                </td>
-                <td>
-                  <strong>{r.points.toFixed(1)}</strong>
-                </td>
-                <td>{r.holesWon}</td>
-                <td>{r.net}</td>
-                <td>{r.played}/2</td>
-              </tr>
-            ))}
+            {sorted.map((r) => {
+              const rank =
+                rows.findIndex((other) => compareStanding(other, r) === 0) + 1;
+              return (
+                <tr
+                  key={r.team.id}
+                  className={clinched === r.team.id ? "clinched" : undefined}
+                >
+                  <th scope="row">
+                    <span className="standing-team">
+                      <span
+                        className="rank"
+                        aria-label={"Competition rank " + rank}
+                      >
+                        {rank}
+                      </span>
+                      <span>
+                        <TeamName id={r.team.id} />
+                        {clinched === r.team.id && (
+                          <span className="status-tag">Pod winner</span>
+                        )}
+                        <span className="row-sub">
+                          {r.holesWon} holes won · {r.played ? r.net : "—"} net
+                          · {r.played}/2 played
+                        </span>
+                      </span>
+                    </span>
+                  </th>
+                  <td>
+                    {r.won}–{r.lost}–{r.tied}
+                  </td>
+                  <td className="num-strong">{r.points.toFixed(1)}</td>
+                  <td className="col-detail">{r.holesWon}</td>
+                  <td className="col-detail">{r.played ? r.net : "—"}</td>
+                  <td className="col-detail">{r.played}/2</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

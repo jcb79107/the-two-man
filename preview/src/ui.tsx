@@ -1,8 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Fragment, type ReactNode } from "react";
-import { initials, nameOf, type Match } from "./data";
-import { result } from "./domain";
+import { type ReactNode } from "react";
+import { initials, nameOf, dateLabel, type Match } from "./data";
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
     instagram: (
@@ -16,60 +15,38 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
       <path d="M12 5v16M3 3h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v16h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3V3Z" />
     ),
     ai: (
-      <>
-        <path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3ZM20 2v4m-2-2h4" />
-      </>
+      <path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3ZM20 2v4m-2-2h4" />
     ),
     sort: <path d="m8 4-3 3m3-3 3 3M8 4v16m8 0-3-3m3 3 3-3m-3 3V4" />,
     arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
     chevron: <path d="m9 5 7 7-7 7" />,
     check: <path d="m5 12 4 4L19 6" />,
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
-    flag: (
-      <>
-        <path d="M5 21V3m0 1c6-5 8 5 15 0v9c-7 5-9-5-15 0" />
-      </>
-    ),
+    flag: <path d="M5 21V3m0 1c6-5 8 5 15 0v9c-7 5-9-5-15 0" />,
     cup: (
-      <>
-        <path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v3c0 3 2 4 5 4m7-7h4v3c0 3-2 4-5 4m-3 1v6m-5 2h10" />
-      </>
+      <path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v3c0 3 2 4 5 4m7-7h4v3c0 3-2 4-5 4m-3 1v6m-5 2h10" />
     ),
     calendar: (
       <>
         <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3" />
+        <path d="M7 3v4m10-4v4M3 11h18" />
       </>
     ),
-    upload: (
-      <>
-        <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" />
-      </>
-    ),
-    home: (
-      <>
-        <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8" />
-      </>
-    ),
+    home: <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8" />,
     table: (
       <>
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <path d="M3 10h18M9 4v16M3 15h18" />
       </>
     ),
-    users: (
+    results: <path d="M4 6h16M4 12h16M4 18h10" />,
+    bracket: <path d="M3 5h5v6H3m0 2h5v6H3M8 8h4v8H8m4-4h4m0-3h5v6h-5" />,
+    history: (
       <>
-        <circle cx="8" cy="8" r="3" />
-        <path d="M2 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 1 1 0 6m2 4c3 0 5 2 5 5" />
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5M12 7v5l3 2" />
       </>
     ),
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
-    plus: <path d="M12 4v16M4 12h16" />,
     close: <path d="m6 6 12 12M6 18 18 6" />,
     lock: (
       <>
@@ -99,7 +76,7 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -111,9 +88,9 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 export function Mark({ className = "" }: { className?: string }) {
   return (
     <Image
-      src="/two-man-mark.png"
-      width={1536}
-      height={1024}
+      src="/two-man-mark-sm.png"
+      width={360}
+      height={233}
       alt="Two golf balls in sunglasses, a flat cap and a bucket hat"
       className={`mascot ${className}`}
       priority
@@ -121,24 +98,18 @@ export function Mark({ className = "" }: { className?: string }) {
   );
 }
 export function Badge({ status }: { status: string }) {
-  const labels: Record<string, string> = {
-    official: "Completed",
-    review: "Pre-match",
-    scheduled: "Pre-match",
-    unbooked: "Pre-match",
-    correction: "Pre-match",
-  };
   return (
-    <span
-      className={`badge ${status in labels && status !== "official" ? "scheduled" : status}`}
-    >
-      {status === "official" && <Icon name="check" size={12} />}
-      <span>{labels[status] ?? status}</span>
+    <span className={`badge ${status === "official" ? "official" : ""}`}>
+      {status === "official" ? "Final" : "Pre-match"}
     </span>
   );
 }
 export function TeamAvatar({ id, size = "" }: { id: string; size?: string }) {
-  return <span className={`team-avatar ${size}`}>{initials(id)}</span>;
+  return (
+    <span className={`team-avatar ${size}`} aria-hidden="true">
+      {initials(id)}
+    </span>
+  );
 }
 export function TeamName({ id }: { id: string }) {
   return (
@@ -147,30 +118,21 @@ export function TeamName({ id }: { id: string }) {
     </Link>
   );
 }
+// Compact page head: context line, title, optional control. No descriptions.
 export function PageHeading({
   eyebrow,
   title,
-  description,
   action,
 }: {
-  eyebrow: string;
-  title: string;
-  description?: string;
+  eyebrow?: ReactNode;
+  title: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
-        <h1>
-          {title.split("<br/>").map((line, i) => (
-            <Fragment key={i}>
-              {i > 0 && <br />}
-              {line}
-            </Fragment>
-          ))}
-        </h1>
-        {description && <p className="muted intro">{description}</p>}
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
       </div>
       {action}
     </div>
@@ -180,21 +142,122 @@ export function SectionTitle({
   title,
   href,
   label = "View all",
+  id,
 }: {
   title: string;
   href?: string;
   label?: string;
+  id?: string;
 }) {
   return (
     <div className="section-title">
-      <h2>{title}</h2>
+      <h2 id={id}>{title}</h2>
       {href && (
         <Link className="text-link" href={href}>
           {label}
-          <Icon name="arrow" size={16} />
+          <Icon name="arrow" size={15} />
         </Link>
       )}
     </div>
+  );
+}
+export type ResultLine = {
+  id: string;
+  href: string;
+  round: string;
+  date: string;
+  phase: "regular" | "playoffs";
+  names: [string, string];
+  ids: [string, string];
+  winner: string | null;
+  score: string;
+  points: [number, number] | null;
+};
+// The one result line used by the clubhouse, results lists and team pages.
+// Regular season: hole points beside each team. Playoffs: the match-play margin.
+export function ResultRow({
+  game: g,
+  className = "",
+}: {
+  game: ResultLine;
+  className?: string;
+}) {
+  const playoff = g.phase === "playoffs";
+  return (
+    <Link
+      className={`archive-game${playoff ? " playoff" : ""}${className ? ` ${className}` : ""}`}
+      href={g.href}
+    >
+      <span className="game-meta">
+        <span>{g.round}</span>
+        <span>{dateLabel(g.date)}</span>
+      </span>
+      <span className="archive-pairings">
+        {g.ids.map((team, index) => (
+          <span className={g.winner === team ? "winner" : ""} key={team}>
+            <span className="archive-team-name">{g.names[index]}</span>
+            {g.winner === team && <span className="sr-only"> (winner)</span>}
+            {g.points && (
+              <strong className="archive-team-points">{g.points[index]}</strong>
+            )}
+          </span>
+        ))}
+      </span>
+      <span className="archive-result-footer">
+        {playoff ? (
+          <strong>{g.score}</strong>
+        ) : (
+          <span className="sr-only">
+            Hole points {g.score}
+            {g.winner ? "" : ", halved"}
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}
+// Ryder Cup-style versus header for every match detail page.
+export function MatchBoard({
+  names,
+  hrefs,
+  winner,
+  score,
+  caption,
+  ribbon,
+  className = "",
+}: {
+  names: [string, string];
+  hrefs?: [string, string];
+  winner: 0 | 1 | null;
+  score: ReactNode;
+  caption: ReactNode;
+  ribbon?: ReactNode;
+  className?: string;
+}) {
+  const side = (i: 0 | 1) => {
+    const won = winner === i;
+    const Heading = won ? "h2" : "p";
+    return (
+      <div
+        className={`board-team${won ? " winner" : ""}${winner !== null && !won ? " loser" : ""}`}
+      >
+        {won && ribbon && <span className="board-ribbon">{ribbon}</span>}
+        <Heading className="board-name">
+          {hrefs ? <Link href={hrefs[i]}>{names[i]}</Link> : names[i]}
+        </Heading>
+        {won && !ribbon && <span className="board-flag">Winner</span>}
+      </div>
+    );
+  };
+  return (
+    <section className={`match-board ${className}`} aria-label="Match result">
+      {side(0)}
+      <div className="board-score">
+        <strong>{score}</strong>
+        <small>{caption}</small>
+      </div>
+      {side(1)}
+    </section>
   );
 }
 export function MatchRow({
@@ -204,41 +267,15 @@ export function MatchRow({
   match: Match;
   href?: string;
 }) {
-  if (m.status !== "official")
-    return (
-      <Link className="match-row pending-match" href={href}>
-        <span className="eyebrow">Pod {m.pod}</span>
-        <span className="pending-pair">
-          <strong>{nameOf(m.a)}</strong>
-          <span>vs</span>
-          <strong>{nameOf(m.b)}</strong>
-        </span>
-        <Icon name="arrow" size={16} />
-      </Link>
-    );
-  const r = result(m);
   return (
-    <Link className="match-row" href={href}>
-      <div className="match-meta">
-        <span className="eyebrow">Pod {m.pod}</span>
-        <Badge status={m.status} />
-      </div>
-      <div className="match-pair">
-        <div>
-          <TeamAvatar id={m.a} />
-          <span>{nameOf(m.a)}</span>
-          <strong>{m.status === "official" ? r.aPoints : "—"}</strong>
-        </div>
-        <div>
-          <TeamAvatar id={m.b} />
-          <span>{nameOf(m.b)}</span>
-          <strong>{m.status === "official" ? r.bPoints : "—"}</strong>
-        </div>
-      </div>
-      <div className="match-footer">
-        <span>{m.course}</span>
-        <Icon name="arrow" size={17} />
-      </div>
+    <Link className="match-row pending-match" href={href}>
+      <span className="eyebrow">Pod {m.pod}</span>
+      <span className="pending-pair">
+        <strong>{nameOf(m.a)}</strong>
+        <span>vs</span>
+        <strong>{nameOf(m.b)}</strong>
+      </span>
+      <Icon name="chevron" size={16} />
     </Link>
   );
 }
@@ -251,7 +288,6 @@ export function Empty({
 }) {
   return (
     <div className="empty">
-      <Icon name="flag" size={30} />
       <h3>{title}</h3>
       <div className="empty-content">{children}</div>
     </div>

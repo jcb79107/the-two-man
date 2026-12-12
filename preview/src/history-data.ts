@@ -506,3 +506,45 @@ export function seasonStandings(s: SeasonRecord) {
       a.name.localeCompare(b.name),
   );
 }
+
+// Presentation adapter for the shared result row. Names come from the season entry.
+export function resultLine(s: SeasonRecord, g: HistoricalGame, href = g.href) {
+  return {
+    id: g.id,
+    href,
+    round: g.round,
+    date: g.date,
+    phase: g.phase,
+    names: [entryName(s, g.a), entryName(s, g.b)] as [string, string],
+    ids: [g.a, g.b] as [string, string],
+    winner: g.winner,
+    score: g.score,
+    points: g.points,
+  };
+}
+
+// How far a team went, from recorded playoff results only. Null = no playoffs.
+export function playoffFinish(s: SeasonRecord, teamId: string) {
+  if (s.complete && s.champion === teamId) return "Champion";
+  if (s.complete && s.runnerUp === teamId) return "Runner-up";
+  const games = s.games.filter(
+    (g) => g.phase === "playoffs" && (g.a === teamId || g.b === teamId),
+  );
+  if (!games.length) return null;
+  const last = [...games].sort(compareHistoricalGames)[0];
+  if (last.winner && last.winner !== teamId) return last.round;
+  return "Still alive";
+}
+
+// Qualification route as recorded: pod award winners, then other bracket teams.
+export function qualificationRoute(s: SeasonRecord, teamId: string) {
+  if (s.awards.some((a) => a.kind === "pod" && a.teamId === teamId))
+    return "Pod winner";
+  const inBracket = s.games.some(
+    (g) =>
+      g.phase === "playoffs" &&
+      /^q\d$/.test(g.id) &&
+      (g.a === teamId || g.b === teamId),
+  );
+  return inBracket ? "Wild card" : null;
+}

@@ -14,7 +14,7 @@ import {
 } from "./data";
 import { ResultSummary } from "./result-summary";
 import { result, validateCard } from "./domain";
-import { Icon, Badge, TeamAvatar, Empty } from "./ui";
+import { Icon, Empty, MatchBoard, PageHeading } from "./ui";
 const courseLocations: Record<string, string> = {
   "The Glen Club": "The Glen Club, 2901 West Lake Ave, Glenview, IL 60026",
   "Harborside International":
@@ -45,41 +45,42 @@ export function MatchDetail({ id }: { id: string }) {
         <Icon name="back" size={16} />
         {back.label}
       </Link>
-      <div className="match-detail-kicker">
-        <span className="eyebrow">Regular season · Pod {m.pod}</span>
-        <Badge status={m.status} />
-      </div>
-      <section className="match-hero">
-        <div>
-          <TeamAvatar id={m.a} size="large" />
-          <h1>{nameOf(m.a)}</h1>
-        </div>
-        <div className="big-score">
-          {m.status === "official" ? (
+      <PageHeading
+        eyebrow={`Season 2 · Regular season · ${m.status === "official" ? "Final" : "Pre-match"}`}
+        title={
+          <>
+            Pod {m.pod}
+            <span className="sr-only">
+              : {nameOf(m.a)} vs {nameOf(m.b)}
+            </span>
+          </>
+        }
+      />
+      {m.status === "official" ? (
+        <MatchBoard
+          names={[nameOf(m.a), nameOf(m.b)]}
+          hrefs={[`/teams/${m.a}`, `/teams/${m.b}`]}
+          winner={r.winner === m.a ? 0 : r.winner === m.b ? 1 : null}
+          score={
             <>
-              <strong>
-                {r.aPoints}
-                <span>–</span>
-                {r.bPoints}
-              </strong>
-              <small>
-                {r.winner ? `${nameOf(r.winner)} win` : "Match tied"}
-              </small>
+              {r.aPoints}
+              <span>–</span>
+              {r.bPoints}
             </>
-          ) : (
-            <>
-              <strong>vs</strong>
-              <small>Coordinate in your group text</small>
-            </>
-          )}
-        </div>
-        <div>
-          <TeamAvatar id={m.b} size="large" />
-          <h2>{nameOf(m.b)}</h2>
-        </div>
-      </section>
+          }
+          caption={r.winner ? "Hole points · Final" : "Halved · Final"}
+        />
+      ) : (
+        <MatchBoard
+          names={[nameOf(m.a), nameOf(m.b)]}
+          hrefs={[`/teams/${m.a}`, `/teams/${m.b}`]}
+          winner={null}
+          score="vs"
+          caption="Coordinate in your group text"
+        />
+      )}
       {m.status === "official" && (
-        <div className="match-location">
+        <p className="match-location">
           <span>
             <Icon name="flag" size={17} />
             <a
@@ -97,7 +98,7 @@ export function MatchDetail({ id }: { id: string }) {
             {dateLabel(m.date, true)}
             {m.date.includes("T") ? " CT" : ""}
           </span>
-        </div>
+        </p>
       )}
       {m.status !== "official" ? (
         <section className="prematch-checklist">
@@ -257,9 +258,8 @@ export function Scorecard({
         </p>
       )}
       <p className="scorecard-mode-note">
-        Player scores: actual strokes
+        Player scores are actual strokes; better ball is net.
         {editable && <span>• Handicap stroke</span>}
-        <span className="scorecard-swipe">Swipe for more holes →</span>
       </p>
       <div
         ref={scroll}
@@ -281,8 +281,14 @@ export function Scorecard({
                   {h + 1}
                 </th>
               ))}
-              <th scope="col">{nine === 0 ? "Front 9" : "Back 9"}</th>
-              <th scope="col">18 holes</th>
+              <th scope="col">
+                <abbr title={nine === 0 ? "Front nine" : "Back nine"}>
+                  {nine === 0 ? "Out" : "In"}
+                </abbr>
+              </th>
+              <th scope="col">
+                <abbr title="18-hole total">Tot</abbr>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -295,7 +301,9 @@ export function Scorecard({
               <td>{sum(cardPars)}</td>
             </tr>
             <tr className="index-row">
-              <th scope="row">Stroke index</th>
+              <th scope="row">
+                <abbr title="Stroke index">Hcp</abbr>
+              </th>
               {holes.map((h) => (
                 <td key={h}>{cardIndexes[h]}</td>
               ))}
@@ -320,7 +328,11 @@ export function Scorecard({
                 <tr className="score-player" key={p}>
                   <th scope="row">
                     <span>{playerLabels[p]}</span>
-                    <small>{sum(m.strokes[p])} handicap strokes</small>
+                    <small>
+                      {sum(m.strokes[p])
+                        ? `${sum(m.strokes[p])} handicap strokes`
+                        : "Plays off zero"}
+                    </small>
                   </th>
                   {holes.map((h) => {
                     const score = m.scores[p][h];
