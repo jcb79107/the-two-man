@@ -93,14 +93,26 @@ function isActive(href: string, path: string, view: string | null) {
     return path === "/standings" || path.startsWith("/teams/");
   return path.startsWith(href);
 }
-export function PreviewApp() {
+export function PreviewApp({ missing = false }: { missing?: boolean }) {
   return (
     <QueryProvider>
-      <App />
+      <App missing={missing} />
     </QueryProvider>
   );
 }
-function App() {
+export function NotFoundContent() {
+  return (
+    <div className="not-found">
+      <p className="eyebrow">Out of bounds</p>
+      <h1>This page isn’t on the card.</h1>
+      <p>Head back to the tournament to find your match.</p>
+      <Link className="button primary" href="/">
+        Back to the clubhouse
+      </Link>
+    </div>
+  );
+}
+function App({ missing }: { missing: boolean }) {
   const path = usePathname();
   const view = useQuery().get("view");
   const store = usePreview();
@@ -271,7 +283,9 @@ function App() {
         className={path === "/review" ? "main commissioner-main" : "main"}
         tabIndex={-1}
       >
-        {!store.ready ? (
+        {missing ? (
+          <NotFoundContent />
+        ) : !store.ready ? (
           <div className="loading" role="status">
             Loading your sample season…
           </div>
@@ -332,9 +346,7 @@ function App() {
             <Commissioner />
           )
         ) : (
-          <Empty title="Page not found">
-            <Link href="/">Return to the clubhouse</Link>
-          </Empty>
+          <NotFoundContent />
         )}
       </main>
       <footer className="footer">
